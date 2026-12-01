@@ -204,6 +204,12 @@ Tokens are self-issued and stateless, so revocation is coarse-grained:
   tokens and refreshes for that identity — checked on every `/mcp` call and every
   refresh, so access stops within the access-token TTL.
 
+## Exposing location data
+
+`get_training_session_track` returns the exact GPS fixes of a recorded session,
+and most sessions start and end at home. Anyone able to call the tools learns
+where you live and train — one more reason for a dedicated Polar account.
+
 ## Security checklist
 
 - [ ] Proxy serves a valid TLS cert; HTTP is redirected to HTTPS.
@@ -214,4 +220,6 @@ Tokens are self-issued and stateless, so revocation is coarse-grained:
 - [ ] `OAUTH_SIGNING_KEY_PATH` is on a persistent, chmod-600 volume.
 - [ ] A **dedicated** Polar account (not your main one) — see the
       [security model](/polar-flow-mcp/explanation/security-model/).
+- [ ] The account's GPS history is acceptable to expose — see
+      [Exposing location data](#exposing-location-data).
 - [ ] Container bound to localhost/private, reachable only through the proxy.
