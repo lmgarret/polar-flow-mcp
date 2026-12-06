@@ -10,6 +10,7 @@ import (
 	"github.com/go-faster/errors"
 	"github.com/google/uuid"
 	"github.com/ogen-go/ogen/conv"
+	ht "github.com/ogen-go/ogen/http"
 	"github.com/ogen-go/ogen/middleware"
 	"github.com/ogen-go/ogen/ogenerrors"
 	"github.com/ogen-go/ogen/uri"
@@ -437,6 +438,8 @@ type CreateTargetFromFavoriteParams struct {
 	// carrying this header (browsers cannot set it on cross-origin form submissions). Without it: 403 with
 	// an "Unauthorized" HTML body — easy to mistake for an auth failure. Must equal `XMLHttpRequest`.
 	XRequestedWith XRequestedWith
+	// Auto-generated parameter for the Accept header.
+	Accept ht.AcceptHeader
 }
 
 func unpackCreateTargetFromFavoriteParams(packed middleware.Parameters) (params CreateTargetFromFavoriteParams) {
@@ -446,6 +449,15 @@ func unpackCreateTargetFromFavoriteParams(packed middleware.Parameters) (params 
 			In:   "header",
 		}
 		params.XRequestedWith = packed[key].(XRequestedWith)
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "Accept",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.Accept = v.(ht.AcceptHeader)
+		}
 	}
 	return params
 }
@@ -495,6 +507,27 @@ func decodeCreateTargetFromFavoriteParams(args [0]string, argsEscaped bool, r *h
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
 			Name: "X-Requested-With",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode header: Accept.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				return params.Accept.DecodeURI(d)
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Accept",
 			In:   "header",
 			Err:  err,
 		}
@@ -581,6 +614,8 @@ type CreateTrainingTargetParams struct {
 	// carrying this header (browsers cannot set it on cross-origin form submissions). Without it: 403 with
 	// an "Unauthorized" HTML body — easy to mistake for an auth failure. Must equal `XMLHttpRequest`.
 	XRequestedWith XRequestedWith
+	// Auto-generated parameter for the Accept header.
+	Accept ht.AcceptHeader
 }
 
 func unpackCreateTrainingTargetParams(packed middleware.Parameters) (params CreateTrainingTargetParams) {
@@ -590,6 +625,15 @@ func unpackCreateTrainingTargetParams(packed middleware.Parameters) (params Crea
 			In:   "header",
 		}
 		params.XRequestedWith = packed[key].(XRequestedWith)
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "Accept",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.Accept = v.(ht.AcceptHeader)
+		}
 	}
 	return params
 }
@@ -639,6 +683,27 @@ func decodeCreateTrainingTargetParams(args [0]string, argsEscaped bool, r *http.
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
 			Name: "X-Requested-With",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode header: Accept.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				return params.Accept.DecodeURI(d)
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Accept",
 			In:   "header",
 			Err:  err,
 		}
@@ -2915,6 +2980,51 @@ func decodeImportRouteParams(args [0]string, argsEscaped bool, r *http.Request) 
 	return params, nil
 }
 
+// ListFavoritesSimpleParams is parameters of listFavoritesSimple operation.
+type ListFavoritesSimpleParams struct {
+	// Auto-generated parameter for the Accept header.
+	Accept ht.AcceptHeader
+}
+
+func unpackListFavoritesSimpleParams(packed middleware.Parameters) (params ListFavoritesSimpleParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "Accept",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.Accept = v.(ht.AcceptHeader)
+		}
+	}
+	return params
+}
+
+func decodeListFavoritesSimpleParams(args [0]string, argsEscaped bool, r *http.Request) (params ListFavoritesSimpleParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: Accept.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				return params.Accept.DecodeURI(d)
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Accept",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // ListTrainingSessionsParams is parameters of listTrainingSessions operation.
 type ListTrainingSessionsParams struct {
 	// CSRF defense on every write operation — `/api/*` and legacy paths such as
@@ -3649,6 +3759,8 @@ type UpdateTrainingTargetParams struct {
 	XRequestedWith XRequestedWith
 	// Training target numeric ID (e.g. 1454046259), as returned in the create response body.
 	ID int64
+	// Auto-generated parameter for the Accept header.
+	Accept ht.AcceptHeader
 }
 
 func unpackUpdateTrainingTargetParams(packed middleware.Parameters) (params UpdateTrainingTargetParams) {
@@ -3665,6 +3777,15 @@ func unpackUpdateTrainingTargetParams(packed middleware.Parameters) (params Upda
 			In:   "path",
 		}
 		params.ID = packed[key].(int64)
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "Accept",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.Accept = v.(ht.AcceptHeader)
+		}
 	}
 	return params
 }
@@ -3760,6 +3881,27 @@ func decodeUpdateTrainingTargetParams(args [1]string, argsEscaped bool, r *http.
 		return params, &ogenerrors.DecodeParamError{
 			Name: "id",
 			In:   "path",
+			Err:  err,
+		}
+	}
+	// Decode header: Accept.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				return params.Accept.DecodeURI(d)
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Accept",
+			In:   "header",
 			Err:  err,
 		}
 	}

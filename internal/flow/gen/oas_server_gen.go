@@ -539,7 +539,7 @@ type Handler interface {
 	// types are declared so generated clients accept the real response and still get the typed model.
 	//
 	// GET /api/favorites/favoriteTargetsJson
-	ListFavoritesSimple(ctx context.Context) (ListFavoritesSimpleRes, error)
+	ListFavoritesSimple(ctx context.Context, params ListFavoritesSimpleParams) (ListFavoritesSimpleRes, error)
 	// ListSportProfiles implements listSportProfiles operation.
 	//
 	// Returns the signed-in user's sport profiles ("Profils sportifs") — the per-sport device
