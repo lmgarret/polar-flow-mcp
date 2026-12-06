@@ -14,6 +14,9 @@ var (
 	rn16AllowedHeaders = map[string]string{
 		"DELETE": "X-Requested-With",
 	}
+	rn71AllowedHeaders = map[string]string{
+		"GET": "Accept",
+	}
 	rn76AllowedHeaders = map[string]string{
 		"PUT": "Content-Type,X-Requested-With",
 	}
@@ -63,10 +66,10 @@ var (
 		"POST": "Content-Type,X-Requested-With",
 	}
 	rn14AllowedHeaders = map[string]string{
-		"POST": "Content-Type,X-Requested-With",
+		"POST": "Accept,Content-Type,X-Requested-With",
 	}
 	rn66AllowedHeaders = map[string]string{
-		"POST": "Content-Type,X-Requested-With",
+		"POST": "Accept,Content-Type,X-Requested-With",
 	}
 	rn41AllowedHeaders = map[string]string{
 		"POST": "Content-Type,X-Requested-With",
@@ -90,7 +93,7 @@ var (
 		"POST": "Content-Type,X-Requested-With",
 	}
 	rn11AllowedHeaders = map[string]string{
-		"POST": "Content-Type,X-Requested-With",
+		"POST": "Accept,Content-Type,X-Requested-With",
 	}
 	rn24AllowedHeaders = map[string]string{
 		"DELETE": "X-Requested-With",
@@ -423,7 +426,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 										default:
 											s.notAllowed(w, r, notAllowedParams{
 												allowedMethods: "GET",
-												allowedHeaders: nil,
+												allowedHeaders: rn71AllowedHeaders,
 												acceptPost:     "",
 												acceptPatch:    "",
 											})

@@ -649,7 +649,7 @@ func (UnimplementedHandler) ListFavorites(ctx context.Context) (r ListFavoritesR
 // types are declared so generated clients accept the real response and still get the typed model.
 //
 // GET /api/favorites/favoriteTargetsJson
-func (UnimplementedHandler) ListFavoritesSimple(ctx context.Context) (r ListFavoritesSimpleRes, _ error) {
+func (UnimplementedHandler) ListFavoritesSimple(ctx context.Context, params ListFavoritesSimpleParams) (r ListFavoritesSimpleRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

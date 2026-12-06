@@ -560,7 +560,7 @@ type Invoker interface {
 	// types are declared so generated clients accept the real response and still get the typed model.
 	//
 	// GET /api/favorites/favoriteTargetsJson
-	ListFavoritesSimple(ctx context.Context) (ListFavoritesSimpleRes, error)
+	ListFavoritesSimple(ctx context.Context, params ListFavoritesSimpleParams) (ListFavoritesSimpleRes, error)
 	// ListSportProfiles invokes listSportProfiles operation.
 	//
 	// Returns the signed-in user's sport profiles ("Profils sportifs") — the per-sport device
@@ -1619,6 +1619,17 @@ func (c *Client) sendCreateTargetFromFavorite(ctx context.Context, request *Targ
 			return res, errors.Wrap(err, "encode header")
 		}
 	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return params.Accept.EncodeURI(e)
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
 
 	{
 		type bitset = [1]uint8
@@ -1912,6 +1923,17 @@ func (c *Client) sendCreateTrainingTarget(ctx context.Context, request *Training
 		}
 		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
 			return e.EncodeValue(conv.StringToString(string(params.XRequestedWith)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return params.Accept.EncodeURI(e)
 		}); err != nil {
 			return res, errors.Wrap(err, "encode header")
 		}
@@ -5800,12 +5822,12 @@ func (c *Client) sendListFavorites(ctx context.Context) (res ListFavoritesRes, e
 // types are declared so generated clients accept the real response and still get the typed model.
 //
 // GET /api/favorites/favoriteTargetsJson
-func (c *Client) ListFavoritesSimple(ctx context.Context) (ListFavoritesSimpleRes, error) {
-	res, err := c.sendListFavoritesSimple(ctx)
+func (c *Client) ListFavoritesSimple(ctx context.Context, params ListFavoritesSimpleParams) (ListFavoritesSimpleRes, error) {
+	res, err := c.sendListFavoritesSimple(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendListFavoritesSimple(ctx context.Context) (res ListFavoritesSimpleRes, err error) {
+func (c *Client) sendListFavoritesSimple(ctx context.Context, params ListFavoritesSimpleParams) (res ListFavoritesSimpleRes, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("listFavoritesSimple"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -5850,6 +5872,20 @@ func (c *Client) sendListFavoritesSimple(ctx context.Context) (res ListFavorites
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return params.Accept.EncodeURI(e)
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	{
@@ -7230,6 +7266,17 @@ func (c *Client) sendUpdateTrainingTarget(ctx context.Context, request *Training
 		}
 		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
 			return e.EncodeValue(conv.StringToString(string(params.XRequestedWith)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Accept",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return params.Accept.EncodeURI(e)
 		}); err != nil {
 			return res, errors.Wrap(err, "encode header")
 		}

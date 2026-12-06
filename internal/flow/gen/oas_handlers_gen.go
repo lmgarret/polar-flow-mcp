@@ -63,6 +63,9 @@ func (c *codeRecorder) Unwrap() http.ResponseWriter {
 //
 // POST /api/favorites/trainingTargets/addExerciseRoute
 func (s *Server) handleAddRouteToFavoritesRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favorites/trainingTargets/addExerciseRoute"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -220,7 +223,8 @@ func (s *Server) handleAddRouteToFavoritesRequest(args [0]string, argsEscaped bo
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -273,6 +277,9 @@ func (s *Server) handleAddRouteToFavoritesRequest(args [0]string, argsEscaped bo
 //
 // POST /settings/sports/add
 func (s *Server) handleAddSportProfileRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/settings/sports/add"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -430,7 +437,8 @@ func (s *Server) handleAddSportProfileRequest(args [0]string, argsEscaped bool, 
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -499,6 +507,9 @@ func (s *Server) handleAddSportProfileRequest(args [0]string, argsEscaped bool, 
 //
 // PUT /api/favorites/saveSport
 func (s *Server) handleChangeFavoriteSportRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favorites/saveSport"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -656,7 +667,8 @@ func (s *Server) handleChangeFavoriteSportRequest(args [0]string, argsEscaped bo
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -712,6 +724,9 @@ func (s *Server) handleChangeFavoriteSportRequest(args [0]string, argsEscaped bo
 //
 // POST /api/favoritetarget
 func (s *Server) handleCreateFavoriteRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favoritetarget"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -869,7 +884,8 @@ func (s *Server) handleCreateFavoriteRequest(args [0]string, argsEscaped bool, w
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -920,6 +936,9 @@ func (s *Server) handleCreateFavoriteRequest(args [0]string, argsEscaped bool, w
 //
 // POST /api/sports/profiles/create/{sportId}
 func (s *Server) handleCreateSportProfileRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/sports/profiles/create/{sportId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1066,7 +1085,8 @@ func (s *Server) handleCreateSportProfileRequest(args [1]string, argsEscaped boo
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1123,6 +1143,9 @@ func (s *Server) handleCreateSportProfileRequest(args [1]string, argsEscaped boo
 //
 // POST /training/target/createTargetFromFavourite
 func (s *Server) handleCreateTargetFromFavoriteRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/training/target/createTargetFromFavourite"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1279,8 +1302,13 @@ func (s *Server) handleCreateTargetFromFavoriteRequest(args [0]string, argsEscap
 					Name: "X-Requested-With",
 					In:   "header",
 				}: params.XRequestedWith,
+				{
+					Name: "Accept",
+					In:   "header",
+				}: params.Accept,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1329,6 +1357,9 @@ func (s *Server) handleCreateTargetFromFavoriteRequest(args [0]string, argsEscap
 //
 // POST /api/training/create
 func (s *Server) handleCreateTrainingSessionRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/training/create"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1486,7 +1517,8 @@ func (s *Server) handleCreateTrainingSessionRequest(args [0]string, argsEscaped 
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1564,6 +1596,9 @@ func (s *Server) handleCreateTrainingSessionRequest(args [0]string, argsEscaped 
 //
 // POST /api/trainingtarget
 func (s *Server) handleCreateTrainingTargetRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/trainingtarget"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1720,8 +1755,13 @@ func (s *Server) handleCreateTrainingTargetRequest(args [0]string, argsEscaped b
 					Name: "X-Requested-With",
 					In:   "header",
 				}: params.XRequestedWith,
+				{
+					Name: "Accept",
+					In:   "header",
+				}: params.Accept,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1769,6 +1809,9 @@ func (s *Server) handleCreateTrainingTargetRequest(args [0]string, argsEscaped b
 //
 // DELETE /api/favorites/delete/{id}
 func (s *Server) handleDeleteFavoriteRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favorites/delete/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1915,7 +1958,8 @@ func (s *Server) handleDeleteFavoriteRequest(args [1]string, argsEscaped bool, w
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1967,6 +2011,9 @@ func (s *Server) handleDeleteFavoriteRequest(args [1]string, argsEscaped bool, w
 //
 // DELETE /api/sports/profiles/{id}
 func (s *Server) handleDeleteSportProfileRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/sports/profiles/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -2113,7 +2160,8 @@ func (s *Server) handleDeleteSportProfileRequest(args [1]string, argsEscaped boo
 					In:   "path",
 				}: params.ID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2164,6 +2212,9 @@ func (s *Server) handleDeleteSportProfileRequest(args [1]string, argsEscaped boo
 //
 // DELETE /api/training/deleteTrainingSession/{id}/
 func (s *Server) handleDeleteTrainingSessionRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/training/deleteTrainingSession/{id}/"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -2310,7 +2361,8 @@ func (s *Server) handleDeleteTrainingSessionRequest(args [1]string, argsEscaped 
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2368,6 +2420,9 @@ func (s *Server) handleDeleteTrainingSessionRequest(args [1]string, argsEscaped 
 //
 // DELETE /training/target/{id}
 func (s *Server) handleDeleteTrainingTargetRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/training/target/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -2514,7 +2569,8 @@ func (s *Server) handleDeleteTrainingTargetRequest(args [1]string, argsEscaped b
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2573,6 +2629,9 @@ func (s *Server) handleDeleteTrainingTargetRequest(args [1]string, argsEscaped b
 //
 // PUT /api/training/editTraining/{id}
 func (s *Server) handleEditTrainingSessionRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/training/editTraining/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -2734,7 +2793,8 @@ func (s *Server) handleEditTrainingSessionRequest(args [1]string, argsEscaped bo
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2784,6 +2844,9 @@ func (s *Server) handleEditTrainingSessionRequest(args [1]string, argsEscaped bo
 //
 // GET /api/activity-timeline/load
 func (s *Server) handleGetActivityTimelineRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/activity-timeline/load"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -2930,7 +2993,8 @@ func (s *Server) handleGetActivityTimelineRequest(args [0]string, argsEscaped bo
 					In:   "query",
 				}: params.MaxSampleCount,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -2979,6 +3043,9 @@ func (s *Server) handleGetActivityTimelineRequest(args [0]string, argsEscaped bo
 //
 // GET /api/activity-timeline/loadFour
 func (s *Server) handleGetActivityTimelineFourRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/activity-timeline/loadFour"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -3125,7 +3192,8 @@ func (s *Server) handleGetActivityTimelineFourRequest(args [0]string, argsEscape
 					In:   "query",
 				}: params.MaxSampleCount,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3174,6 +3242,9 @@ func (s *Server) handleGetActivityTimelineFourRequest(args [0]string, argsEscape
 //
 // GET /training/getCalendarEvents
 func (s *Server) handleGetCalendarEventsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/training/getCalendarEvents"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -3320,7 +3391,8 @@ func (s *Server) handleGetCalendarEventsRequest(args [0]string, argsEscaped bool
 					In:   "query",
 				}: params.End,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3379,6 +3451,9 @@ func (s *Server) handleGetCalendarEventsRequest(args [0]string, argsEscaped bool
 //
 // POST /training/getCalendarWeekSummary
 func (s *Server) handleGetCalendarWeekSummaryRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/training/getCalendarWeekSummary"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -3536,7 +3611,8 @@ func (s *Server) handleGetCalendarWeekSummaryRequest(args [0]string, argsEscaped
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3585,6 +3661,9 @@ func (s *Server) handleGetCalendarWeekSummaryRequest(args [0]string, argsEscaped
 //
 // GET /api/account/users/current/user
 func (s *Server) handleGetCurrentUserRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/account/users/current/user"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -3712,6 +3791,7 @@ func (s *Server) handleGetCurrentUserRequest(args [0]string, argsEscaped bool, w
 			Body:             nil,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -3761,6 +3841,9 @@ func (s *Server) handleGetCurrentUserRequest(args [0]string, argsEscaped bool, w
 //
 // GET /api/favoritetarget/{id}
 func (s *Server) handleGetFavoriteRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favoritetarget/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -3903,7 +3986,8 @@ func (s *Server) handleGetFavoriteRequest(args [1]string, argsEscaped bool, w ht
 					In:   "path",
 				}: params.ID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -3953,6 +4037,9 @@ func (s *Server) handleGetFavoriteRequest(args [1]string, argsEscaped bool, w ht
 //
 // GET /api/favorites/exerciseTarget/{id}
 func (s *Server) handleGetFavoriteExerciseTargetRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favorites/exerciseTarget/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -4095,7 +4182,8 @@ func (s *Server) handleGetFavoriteExerciseTargetRequest(args [1]string, argsEsca
 					In:   "path",
 				}: params.ID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4143,6 +4231,9 @@ func (s *Server) handleGetFavoriteExerciseTargetRequest(args [1]string, argsEsca
 //
 // GET /api/features-available
 func (s *Server) handleGetFeaturesAvailableRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/features-available"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -4285,7 +4376,8 @@ func (s *Server) handleGetFeaturesAvailableRequest(args [0]string, argsEscaped b
 					In:   "query",
 				}: params.Names,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4342,6 +4434,9 @@ func (s *Server) handleGetFeaturesAvailableRequest(args [0]string, argsEscaped b
 //
 // POST /progress/getProgressViewSummaryAsJson
 func (s *Server) handleGetProgressViewSummaryRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/progress/getProgressViewSummaryAsJson"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -4499,7 +4594,8 @@ func (s *Server) handleGetProgressViewSummaryRequest(args [0]string, argsEscaped
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4569,6 +4665,9 @@ func (s *Server) handleGetProgressViewSummaryRequest(args [0]string, argsEscaped
 //
 // GET /api/sleep/report
 func (s *Server) handleGetSleepReportRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/sleep/report"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -4719,7 +4818,8 @@ func (s *Server) handleGetSleepReportRequest(args [0]string, argsEscaped bool, w
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4769,6 +4869,9 @@ func (s *Server) handleGetSleepReportRequest(args [0]string, argsEscaped bool, w
 //
 // GET /api/sports/profiles/{id}
 func (s *Server) handleGetSportProfileRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/sports/profiles/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -4911,7 +5014,8 @@ func (s *Server) handleGetSportProfileRequest(args [1]string, argsEscaped bool, 
 					In:   "path",
 				}: params.ID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -4958,6 +5062,9 @@ func (s *Server) handleGetSportProfileRequest(args [1]string, argsEscaped bool, 
 //
 // GET /api/sports/profile-list-catalog
 func (s *Server) handleGetSportProfileListCatalogRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/sports/profile-list-catalog"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -5085,6 +5192,7 @@ func (s *Server) handleGetSportProfileListCatalogRequest(args [0]string, argsEsc
 			Body:             nil,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -5132,6 +5240,9 @@ func (s *Server) handleGetSportProfileListCatalogRequest(args [0]string, argsEsc
 //
 // GET /api/sports/sports
 func (s *Server) handleGetSportsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/sports/sports"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -5211,6 +5322,7 @@ func (s *Server) handleGetSportsRequest(args [0]string, argsEscaped bool, w http
 			Body:             nil,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -5267,6 +5379,9 @@ func (s *Server) handleGetSportsRequest(args [0]string, argsEscaped bool, w http
 //
 // POST /progress/getSummaryDataAsJson
 func (s *Server) handleGetSummaryDataRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/progress/getSummaryDataAsJson"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -5424,7 +5539,8 @@ func (s *Server) handleGetSummaryDataRequest(args [0]string, argsEscaped bool, w
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5476,6 +5592,9 @@ func (s *Server) handleGetSummaryDataRequest(args [0]string, argsEscaped bool, w
 //
 // GET /settings/sports/training-display-items/{productId}/{sportProfileId}
 func (s *Server) handleGetTrainingDisplayItemsRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/settings/sports/training-display-items/{productId}/{sportProfileId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -5626,7 +5745,8 @@ func (s *Server) handleGetTrainingDisplayItemsRequest(args [2]string, argsEscape
 					In:   "path",
 				}: params.SportProfileId,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5677,6 +5797,9 @@ func (s *Server) handleGetTrainingDisplayItemsRequest(args [2]string, argsEscape
 //
 // GET /settings/sports/training-display-lists/{productId}/{sportProfileId}
 func (s *Server) handleGetTrainingDisplayListsRequest(args [2]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/settings/sports/training-display-lists/{productId}/{sportProfileId}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -5827,7 +5950,8 @@ func (s *Server) handleGetTrainingDisplayListsRequest(args [2]string, argsEscape
 					In:   "path",
 				}: params.SportProfileId,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -5873,6 +5997,9 @@ func (s *Server) handleGetTrainingDisplayListsRequest(args [2]string, argsEscape
 //
 // GET /api/training/analysis/{id}/details
 func (s *Server) handleGetTrainingSessionDetailsRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/training/analysis/{id}/details"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -6015,7 +6142,8 @@ func (s *Server) handleGetTrainingSessionDetailsRequest(args [1]string, argsEsca
 					In:   "path",
 				}: params.ID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6061,6 +6189,9 @@ func (s *Server) handleGetTrainingSessionDetailsRequest(args [1]string, argsEsca
 //
 // GET /api/training/analysis/{id}/summary
 func (s *Server) handleGetTrainingSessionSummaryRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/training/analysis/{id}/summary"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -6203,7 +6334,8 @@ func (s *Server) handleGetTrainingSessionSummaryRequest(args [1]string, argsEsca
 					In:   "path",
 				}: params.ID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6268,6 +6400,9 @@ func (s *Server) handleGetTrainingSessionSummaryRequest(args [1]string, argsEsca
 //
 // GET /api/trainingtarget/{id}
 func (s *Server) handleGetTrainingTargetRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/trainingtarget/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -6410,7 +6545,8 @@ func (s *Server) handleGetTrainingTargetRequest(args [1]string, argsEscaped bool
 					In:   "path",
 				}: params.ID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6465,6 +6601,9 @@ func (s *Server) handleGetTrainingTargetRequest(args [1]string, argsEscaped bool
 //
 // POST /api/favorites/trainingTargets/importRoute
 func (s *Server) handleImportRouteRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favorites/trainingTargets/importRoute"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -6622,7 +6761,8 @@ func (s *Server) handleImportRouteRequest(args [0]string, argsEscaped bool, w ht
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -6668,6 +6808,9 @@ func (s *Server) handleImportRouteRequest(args [0]string, argsEscaped bool, w ht
 //
 // GET /api/devices/favoriteTargets
 func (s *Server) handleListDeviceFavoritesRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/devices/favoriteTargets"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -6795,6 +6938,7 @@ func (s *Server) handleListDeviceFavoritesRequest(args [0]string, argsEscaped bo
 			Body:             nil,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -6840,6 +6984,9 @@ func (s *Server) handleListDeviceFavoritesRequest(args [0]string, argsEscaped bo
 //
 // GET /api/favorites
 func (s *Server) handleListFavoritesRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favorites"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -6967,6 +7114,7 @@ func (s *Server) handleListFavoritesRequest(args [0]string, argsEscaped bool, w 
 			Body:             nil,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -7017,6 +7165,9 @@ func (s *Server) handleListFavoritesRequest(args [0]string, argsEscaped bool, w 
 //
 // GET /api/favorites/favoriteTargetsJson
 func (s *Server) handleListFavoritesSimpleRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favorites/favoriteTargetsJson"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -7131,6 +7282,16 @@ func (s *Server) handleListFavoritesSimpleRequest(args [0]string, argsEscaped bo
 			return
 		}
 	}
+	params, err := decodeListFavoritesSimpleParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
 
 	var rawBody []byte
 
@@ -7143,13 +7304,19 @@ func (s *Server) handleListFavoritesSimpleRequest(args [0]string, argsEscaped bo
 			OperationID:      "listFavoritesSimple",
 			Body:             nil,
 			RawBody:          rawBody,
-			Params:           middleware.Parameters{},
-			Raw:              r,
+			Params: middleware.Parameters{
+				{
+					Name: "Accept",
+					In:   "header",
+				}: params.Accept,
+			},
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
 			Request  = struct{}
-			Params   = struct{}
+			Params   = ListFavoritesSimpleParams
 			Response = ListFavoritesSimpleRes
 		)
 		response, err = middleware.HookMiddleware[
@@ -7159,14 +7326,14 @@ func (s *Server) handleListFavoritesSimpleRequest(args [0]string, argsEscaped bo
 		](
 			m,
 			mreq,
-			nil,
+			unpackListFavoritesSimpleParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.ListFavoritesSimple(ctx)
+				response, err = s.h.ListFavoritesSimple(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.ListFavoritesSimple(ctx)
+		response, err = s.h.ListFavoritesSimple(ctx, params)
 	}
 	if err != nil {
 		defer recordError("Internal", err)
@@ -7201,6 +7368,9 @@ func (s *Server) handleListFavoritesSimpleRequest(args [0]string, argsEscaped bo
 //
 // GET /api/sports/profiles
 func (s *Server) handleListSportProfilesRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/sports/profiles"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -7328,6 +7498,7 @@ func (s *Server) handleListSportProfilesRequest(args [0]string, argsEscaped bool
 			Body:             nil,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -7379,6 +7550,9 @@ func (s *Server) handleListSportProfilesRequest(args [0]string, argsEscaped bool
 //
 // POST /api/training/history
 func (s *Server) handleListTrainingSessionsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/training/history"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -7536,7 +7710,8 @@ func (s *Server) handleListTrainingSessionsRequest(args [0]string, argsEscaped b
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -7602,6 +7777,9 @@ func (s *Server) handleListTrainingSessionsRequest(args [0]string, argsEscaped b
 //
 // POST /api/sports/profiles/{id}/recalculate
 func (s *Server) handleRecalculateSportProfileRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/sports/profiles/{id}/recalculate"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -7763,7 +7941,8 @@ func (s *Server) handleRecalculateSportProfileRequest(args [1]string, argsEscape
 					In:   "path",
 				}: params.ID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -7829,6 +8008,9 @@ func (s *Server) handleRecalculateSportProfileRequest(args [1]string, argsEscape
 //
 // PUT /api/favorites/saveName
 func (s *Server) handleRenameFavoriteRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favorites/saveName"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -7986,7 +8168,8 @@ func (s *Server) handleRenameFavoriteRequest(args [0]string, argsEscaped bool, w
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8041,6 +8224,9 @@ func (s *Server) handleRenameFavoriteRequest(args [0]string, argsEscaped bool, w
 //
 // POST /settings/sports/save
 func (s *Server) handleSaveSportProfileRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/settings/sports/save"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -8198,7 +8384,8 @@ func (s *Server) handleSaveSportProfileRequest(args [0]string, argsEscaped bool,
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8248,6 +8435,9 @@ func (s *Server) handleSaveSportProfileRequest(args [0]string, argsEscaped bool,
 //
 // POST /api/favoritetarget/{id}
 func (s *Server) handleUpdateFavoriteRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/favoritetarget/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -8409,7 +8599,8 @@ func (s *Server) handleUpdateFavoriteRequest(args [1]string, argsEscaped bool, w
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8478,6 +8669,9 @@ func (s *Server) handleUpdateFavoriteRequest(args [1]string, argsEscaped bool, w
 //
 // POST /api/sports/profiles/{id}/update-zones
 func (s *Server) handleUpdateSportProfileZonesRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/sports/profiles/{id}/update-zones"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -8639,7 +8833,8 @@ func (s *Server) handleUpdateSportProfileZonesRequest(args [1]string, argsEscape
 					In:   "path",
 				}: params.ID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8690,6 +8885,9 @@ func (s *Server) handleUpdateSportProfileZonesRequest(args [1]string, argsEscape
 //
 // PUT /api/training/analysis/updateTrainingData/{id}
 func (s *Server) handleUpdateTrainingSessionDataRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/training/analysis/updateTrainingData/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -8851,7 +9049,8 @@ func (s *Server) handleUpdateTrainingSessionDataRequest(args [1]string, argsEsca
 					In:   "header",
 				}: params.XRequestedWith,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -8929,6 +9128,9 @@ func (s *Server) handleUpdateTrainingSessionDataRequest(args [1]string, argsEsca
 //
 // POST /api/trainingtarget/{id}
 func (s *Server) handleUpdateTrainingTargetRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/api/trainingtarget/{id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -9089,8 +9291,13 @@ func (s *Server) handleUpdateTrainingTargetRequest(args [1]string, argsEscaped b
 					Name: "id",
 					In:   "path",
 				}: params.ID,
+				{
+					Name: "Accept",
+					In:   "header",
+				}: params.Accept,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
