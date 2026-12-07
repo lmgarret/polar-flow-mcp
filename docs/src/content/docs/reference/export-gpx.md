@@ -219,6 +219,6 @@ Each entry of `zones` has a `name` and **exactly one** of `around` or
 | Key | Rules |
 |-----|-------|
 | `name` | Required, unique within the file. Shown in `zones_hit`, so pick a neutral name. |
-| `around` | `{"lat": …, "lon": …}` in decimal degrees (lat −90–90, lon −180–180). The server derives an irregular polygon around it — see [How zones are derived](/polar-flow-mcp/explanation/track-privacy/#how-a-zone-is-drawn). Needs `radius_m` and a `salt`. |
+| `around` | `{"lat": …, "lon": …}` in decimal degrees (lat −85–85, lon −180–180). The server derives an irregular polygon around it — see [How zones are derived](/polar-flow-mcp/explanation/track-privacy/#how-a-zone-is-drawn). Needs `radius_m` and a `salt`. The point must be at least 2.5 × `radius_m` from the ±180° meridian, so the derived polygon cannot reach it; otherwise the policy fails to load. |
 | `radius_m` | Metres, 50–20000. Only valid with `around`. |
-| `polygon` | At least three `[lat, lon]` pairs, used exactly as given. The vertices must not all lie on one line. |
+| `polygon` | At least three `[lat, lon]` pairs, used exactly as given. List the vertices in order around the zone: a polygon whose edges cross (or touch away from a shared corner) is rejected. The vertices must not all lie on one line. Must not cross the ±180° meridian — it would be read as spanning nearly the whole latitude band and cut far too much. |

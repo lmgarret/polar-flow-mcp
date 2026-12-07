@@ -41,8 +41,9 @@ Starting from the session as the watch recorded it, at full resolution:
    bounds. Only positions, times, the kept sensors and a sport category.
 
 Every point in the file is a point the watch recorded: its position is
-unchanged, and its time moves only by that one uniform shift. If fewer than two points survive, the export fails
-instead of producing an empty or near-empty file.
+unchanged, and its time moves only by that one uniform shift. If fewer than
+two points survive, the export fails instead of producing an empty or
+near-empty file.
 
 The zone coordinates themselves never leave the server either: they are not
 tool arguments, not in the tool result, and not in log lines — even the
@@ -78,8 +79,20 @@ The server draws candidate shapes from the salt and keeps the first that passes
 every check above. If none passes, the policy fails to load and the server does
 not start — it never falls back to an unchecked shape.
 
+An `around` zone must lie within 85° of the equator and keep its point at
+least 2.5 × the radius from the ±180° meridian (that is as far as any corner of
+a passing shape can reach). The shapes are built on a flat latitude/longitude
+grid that does not wrap, so a zone outside those bounds would be drawn
+partly off the map and fail to cover ground it should; instead the policy
+fails to load.
+
 A zone given as `polygon` is used exactly as written; the checks above apply
-only to derived zones.
+only to derived zones. Its corners must be listed in order around the zone: a
+polygon whose edges cross is rejected, because the parts where the outline
+folds over itself would count as outside. It must also not cross the ±180°
+meridian: the server would read it as wrapping the long way round, covering
+nearly the whole band of latitudes, and cut far too much rather than too
+little.
 
 ## How a loop is closed
 
@@ -130,7 +143,8 @@ and accepted:
   does not bridge it.
 - **Zones near the poles or across the ±180° meridian are not supported.**
   Zone shapes are treated as flat on a latitude/longitude grid, which is
-  accurate for zones a few kilometres across.
+  accurate for zones a few kilometres across. An `around` zone beyond 85°
+  latitude or reaching the meridian makes the policy fail to load.
 - **What the destination does with the file is your concern.** That includes
   its terms of use: Strava's API terms reportedly restrict third-party
   MCP/AI use. This was not verified from the terms themselves.

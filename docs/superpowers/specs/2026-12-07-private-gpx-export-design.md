@@ -157,6 +157,14 @@ output.
 - `zones[].around` + `radius_m`: the library derives a polygon from it (below).
   `zones[].polygon`: used exactly as given (`[lat, lon]` pairs, ≥ 3 vertices).
   Exactly one of the two per zone.
+- `zones[].around.lat` must be within ±85°, and the point at least
+  `2.5 × radius_m` from the ±180° meridian; otherwise the policy fails to load
+  (error naming `zones[i].around…`).
+- `zones[].polygon` vertices must be listed in order around the zone: a polygon
+  whose edges cross is rejected (`.polygon: edges cross; …`), since even-odd
+  containment would leave holes. It must not cross the ±180° meridian (it would
+  be read as covering nearly the whole latitude band, cutting too much rather
+  than too little; not checked, documented).
 - `zones` is a required key. An empty list is rejected unless the file also
   sets `"allow_no_zones": true` (for a user who only wants sensors stripped).
   This keeps a truncated or half-written file from exporting a full track.
@@ -190,6 +198,15 @@ across many salts. Every invariant is also checked on each finished candidate
 polygon: a candidate that fails is discarded and the next one is drawn from the
 same salted stream. If no candidate passes within a bounded number of draws,
 the policy fails to load; an unchecked polygon is never used.
+
+The construction works in an equirectangular frame that does not wrap, so a
+zone whose polygon could leave the valid range fails to load at once, before
+any candidate is drawn: every accepted vertex lies within `2.5 × radius_m` of
+the protected point (the point is inside the polygon, so within `1.25 ×
+radius_m` of the centroid, as is every vertex), and the zone is rejected unless
+that reach stays clear of the poles and of ±180°. As a second guard, each
+candidate is also rejected unless every vertex is finite and within ±90° /
+±180°.
 
 ### Sanitisation steps, in order
 
