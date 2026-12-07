@@ -49,44 +49,59 @@ func TestDerivedPolygonInvariants(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s r=%v: %v", salt, r, err)
 			}
-			n := len(pg)
-			if n < 8 || n > 12 {
-				t.Fatalf("%s r=%v: %d vertices", salt, r, n)
-			}
-			if !pg.Contains(point) {
-				t.Fatalf("%s r=%v: point not inside", salt, r)
-			}
-			v := make([]vec, n)
-			for k, ll := range pg {
-				v[k] = toLocal(point, ll)
-			}
-			origin := vec{}
-			for k := range n {
-				if d := pointSegmentDist(origin, v[k], v[(k+1)%n]); d < 0.3*r {
-					t.Fatalf("%s r=%v: edge %d at %.1f m < 0.3R", salt, r, k, d)
-				}
-			}
-			c := areaCentroid(v)
-			if d := math.Hypot(c.x, c.y); d < 0.25*r {
-				t.Fatalf("%s r=%v: centroid at %.1f m < 0.25R", salt, r, d)
-			}
-			for k := range n {
-				if d := math.Hypot(v[k].x-c.x, v[k].y-c.y); d < 0.8*r || d > 1.25*r {
-					t.Fatalf("%s r=%v: vertex %d at %.1f m from the centroid, outside 0.8–1.25R", salt, r, k, d)
-				}
-			}
-			for a := range n {
-				for b := a + 2; b < n; b++ {
-					if a == 0 && b == n-1 {
-						continue // adjacent through the closing edge
-					}
-					if segmentsIntersect(pg[a], pg[(a+1)%n], pg[b], pg[(b+1)%n]) {
-						t.Fatalf("%s r=%v: edges %d and %d intersect", salt, r, a, b)
-					}
-				}
+			if msg := derivedViolation(pg, point, r); msg != "" {
+				t.Fatalf("%s r=%v: %s", salt, r, msg)
 			}
 		}
 	}
+}
+
+// derivedViolation independently re-checks the derived-zone invariants of pg
+// around point with radius r; it returns "" when all hold.
+func derivedViolation(pg Polygon, point LatLon, r float64) string {
+	n := len(pg)
+	if n < 8 || n > 12 {
+		return fmt.Sprintf("%d vertices", n)
+	}
+	if !pg.Contains(point) {
+		return "point not inside"
+	}
+	v := make([]vec, n)
+	for k, ll := range pg {
+		v[k] = toLocal(point, ll)
+	}
+	for k := range n {
+		if d := pointSegmentDist(vec{}, v[k], v[(k+1)%n]); d < 0.3*r {
+			return fmt.Sprintf("edge %d at %.1f m < 0.3R", k, d)
+		}
+	}
+	c := areaCentroid(v)
+	if d := math.Hypot(c.x, c.y); d < 0.25*r {
+		return fmt.Sprintf("centroid at %.1f m < 0.25R", d)
+	}
+	for k := range n {
+		if d := math.Hypot(v[k].x-c.x, v[k].y-c.y); d < 0.8*r || d > 1.25*r {
+			return fmt.Sprintf("vertex %d at %.1f m from the centroid, outside 0.8–1.25R", k, d)
+		}
+	}
+	return crossingEdges(pg)
+}
+
+// crossingEdges names the first pair of non-adjacent edges of pg that touch,
+// or returns "" for a simple polygon.
+func crossingEdges(pg Polygon) string {
+	n := len(pg)
+	for a := range n {
+		for b := a + 2; b < n; b++ {
+			if a == 0 && b == n-1 {
+				continue // adjacent through the closing edge
+			}
+			if segmentsIntersect(pg[a], pg[(a+1)%n], pg[b], pg[(b+1)%n]) {
+				return fmt.Sprintf("edges %d and %d intersect", a, b)
+			}
+		}
+	}
+	return ""
 }
 
 // mustDerive is derivePolygon for inputs known to succeed.
