@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -189,4 +190,54 @@ func TestCheckDerivedRejects(t *testing.T) {
 			t.Errorf("%s: accepted", name)
 		}
 	}
+}
+
+// TestDerivePolygonRejectsAntimeridian: a zone whose derived polygon could
+// reach ±180° fails on the first call with a clear error, without drawing
+// candidates (an attempt budget of 1 would otherwise mask a redraw loop).
+func TestDerivePolygonRejectsAntimeridian(t *testing.T) {
+	for _, around := range []LatLon{{-16.8, 179.995}, {-16.8, -179.995}, {65.5, 180}} {
+		pg, err := derivePolygonAttempts("salt", "home", around, 2000, 1)
+		if err == nil || pg != nil {
+			t.Fatalf("%v: got %v, %v; want nil and an error", around, pg, err)
+		}
+		if !strings.Contains(err.Error(), "180") {
+			t.Errorf("%v: error %q does not name the meridian", around, err)
+		}
+	}
+}
+
+// TestCheckDerivedRejectsOutOfRange: candidates drawn near the meridian or
+// a pole, whose vertices are non-finite or beyond ±90°/±180°, are never
+// accepted, however well they meet the shape invariants in the unwrapped
+// frame.
+func TestCheckDerivedRejectsOutOfRange(t *testing.T) {
+	const r = 2000.0
+	for _, around := range []LatLon{{-16.8, 179.995}, {89.99, 6.6}, {90, 6.6}} {
+		s := newSaltedStream("salt", "home", around, r)
+		invalid := 0
+		for range 50 {
+			pg := candidatePolygon(s, around, r)
+			if polygonInRange(pg) {
+				continue
+			}
+			invalid++
+			if checkDerived(pg, around, r) {
+				t.Fatalf("%v: accepted a candidate with an out-of-range vertex", around)
+			}
+		}
+		if invalid == 0 {
+			t.Fatalf("%v: no out-of-range candidate drawn; the test proves nothing", around)
+		}
+	}
+}
+
+// polygonInRange reports whether every vertex is finite and within ±90°/±180°.
+func polygonInRange(pg Polygon) bool {
+	for _, v := range pg {
+		if !(v.Lat >= -90 && v.Lat <= 90 && v.Lon >= -180 && v.Lon <= 180) {
+			return false
+		}
+	}
+	return true
 }

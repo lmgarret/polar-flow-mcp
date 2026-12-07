@@ -33,6 +33,7 @@ const (
 	maxMaxExtraTrimM      = 5000
 	maxStartRoundingMin   = 1440
 	minRadiusM            = 50
+	maxAroundLat          = 85 // equirectangular zone construction degrades towards the poles
 	maxRadiusM            = 20000
 )
 
@@ -183,8 +184,8 @@ func aroundZone(zf zoneFile, salt string) (Zone, error) {
 	if a.Lon == nil {
 		return Zone{}, errors.New(".around.lon: is required")
 	}
-	if !validLat(*a.Lat) {
-		return Zone{}, errors.New(".around.lat: must be within -90–90")
+	if !(math.Abs(*a.Lat) <= maxAroundLat) {
+		return Zone{}, fmt.Errorf(".around.lat: must be within -%d–%d for an around zone", maxAroundLat, maxAroundLat)
 	}
 	if !validLon(*a.Lon) {
 		return Zone{}, errors.New(".around.lon: must be within -180–180")
@@ -224,6 +225,10 @@ func explicitPolygon(pairs [][]float64) (Polygon, error) {
 	if polygonArea(pg) == 0 {
 		return nil, errors.New(".polygon: has no area (vertices are collinear)")
 	}
+	if !isSimple(pg) {
+		// Even-odd containment would leave holes in a self-crossing ring.
+		return nil, errors.New(".polygon: edges cross; list the vertices in order around the zone")
+	}
 	return pg, nil
 }
 
@@ -236,5 +241,6 @@ func polygonArea(pg Polygon) float64 {
 	return math.Abs(a) / 2
 }
 
+// validLat and validLon are false for NaN and ±Inf too.
 func validLat(v float64) bool { return v >= -90 && v <= 90 }
 func validLon(v float64) bool { return v >= -180 && v <= 180 }

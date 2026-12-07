@@ -97,6 +97,17 @@ func TestLoadPolicyErrors(t *testing.T) {
 		{"polygon vertex not a pair", `{"zones": [{"name": "z", "polygon": [[46.5],[0,1],[1,1]]}]}`, "polygon"},
 		{"polygon vertex lat 91", `{"zones": [{"name": "z", "polygon": [[91,0],[0,1],[1,1]]}]}`, "polygon"},
 		{"polygon collinear", `{"zones": [{"name": "z", "polygon": [[0,0],[0,1],[0,2]]}]}`, "polygon"},
+		{"polygon edges cross", `{"zones": [{"name": "z", "polygon": [[46.52,6.56],[46.523,6.567],[46.5235,6.5595],[46.5198,6.566]]}]}`, "zones[0].polygon: edges cross"},
+		{"polygon repeated vertex", `{"zones": [{"name": "z", "polygon": [[0,0],[0,1],[0,1],[1,1]]}]}`, "zones[0].polygon: edges cross"},
+		{"around lat 85", `{"salt": "s", "zones": [{"name": "z", "around": {"lat": 85, "lon": 6.6}, "radius_m": 20000}]}`, ""},
+		{"around lat -85", `{"salt": "s", "zones": [{"name": "z", "around": {"lat": -85, "lon": 6.6}, "radius_m": 20000}]}`, ""},
+		{"around lat 85.01", `{"salt": "s", "zones": [{"name": "z", "around": {"lat": 85.01, "lon": 6.6}, "radius_m": 500}]}`, "zones[0].around.lat"},
+		{"around lat -89.99", `{"salt": "s", "zones": [{"name": "z", "around": {"lat": -89.99, "lon": 6.6}, "radius_m": 500}]}`, "zones[0].around.lat"},
+		{"around lat 90", `{"salt": "s", "zones": [{"name": "z", "around": {"lat": 90, "lon": 6.6}, "radius_m": 500}]}`, "zones[0].around.lat"},
+		{"around crosses +180", `{"salt": "s", "zones": [{"name": "z", "around": {"lat": -16.8, "lon": 179.995}, "radius_m": 2000}]}`, "zones[0].around: "},
+		{"around crosses -180", `{"salt": "s", "zones": [{"name": "z", "around": {"lat": 65.5, "lon": -179.9}, "radius_m": 5000}]}`, "zones[0].around: "},
+		{"around on 180", `{"salt": "s", "zones": [{"name": "z", "around": {"lat": 0, "lon": 180}, "radius_m": 50}]}`, "zones[0].around: "},
+		{"around near 180 but clear", `{"salt": "s", "zones": [{"name": "z", "around": {"lat": -16.8, "lon": 179.9}, "radius_m": 2000}]}`, ""},
 		{"duplicate name", `{"zones": [{"name": "home", ` + poly + `}, {"name": "home", ` + poly + `}]}`, "home"},
 		{"empty name", `{"zones": [{"name": "", ` + poly + `}]}`, "name"},
 		{"missing name", `{"zones": [{` + poly + `}]}`, "name"},
@@ -131,18 +142,26 @@ func TestLoadPolicyErrors(t *testing.T) {
 // TestLoadPolicyErrorsOmitCoordinates keeps protected positions out of error
 // text, which may end up in logs or chat.
 func TestLoadPolicyErrorsOmitCoordinates(t *testing.T) {
-	for _, in := range []string{
-		`{"zones": [{"name": "z", "around": {"lat": 46.5191, "lon": 6.6323}, "radius_m": 500}]}`,
-		`{"salt": "s", "zones": [{"name": "z", "around": {"lat": 46.5191, "lon": 6.6323}, "radius_m": 3}]}`,
-		`{"zones": [{"name": "z", "polygon": [[46.5191, 6.6323], [46.5191, 6.6324]]}]}`,
-		`{"zones": [{"name": "z", "polygon": [[46.5191, 6.6323], [46.5191, 6.6324], [46.5191, 6.6325]]}]}`,
+	for _, tc := range []struct {
+		in     string
+		coords []string
+	}{
+		{`{"zones": [{"name": "z", "around": {"lat": 46.5191, "lon": 6.6323}, "radius_m": 500}]}`, []string{"46.5191", "6.632"}},
+		{`{"salt": "s", "zones": [{"name": "z", "around": {"lat": 46.5191, "lon": 6.6323}, "radius_m": 3}]}`, []string{"46.5191", "6.632"}},
+		{`{"zones": [{"name": "z", "polygon": [[46.5191, 6.6323], [46.5191, 6.6324]]}]}`, []string{"46.5191", "6.632"}},
+		{`{"zones": [{"name": "z", "polygon": [[46.5191, 6.6323], [46.5191, 6.6324], [46.5191, 6.6325]]}]}`, []string{"46.5191", "6.632"}},
+		{`{"zones": [{"name": "z", "polygon": [[46.52,6.56],[46.523,6.567],[46.5235,6.5595],[46.5198,6.566]]}]}`, []string{"46.52", "6.56", "6.5595"}},
+		{`{"salt": "s", "zones": [{"name": "z", "around": {"lat": 89.9917, "lon": 6.6323}, "radius_m": 500}]}`, []string{"89.99", "6.632"}},
+		{`{"salt": "s", "zones": [{"name": "z", "around": {"lat": -16.8123, "lon": 179.9951}, "radius_m": 2000}]}`, []string{"16.81", "179.99"}},
 	} {
-		_, err := LoadPolicy(strings.NewReader(in))
+		_, err := LoadPolicy(strings.NewReader(tc.in))
 		if err == nil {
-			t.Fatalf("no error for %s", in)
+			t.Fatalf("no error for %s", tc.in)
 		}
-		if strings.Contains(err.Error(), "46.5191") || strings.Contains(err.Error(), "6.632") {
-			t.Errorf("error leaks a coordinate: %v", err)
+		for _, c := range tc.coords {
+			if strings.Contains(err.Error(), c) {
+				t.Errorf("error leaks coordinate %s: %v", c, err)
+			}
 		}
 	}
 }

@@ -571,3 +571,30 @@ func TestLongActivityIsFast(t *testing.T) {
 		t.Errorf("err = %v, closed = %v", err, rep.LoopClosed)
 	}
 }
+
+// TestAntimeridianZoneCannotLoad is the regression for a derived zone that
+// straddled ±180°: its polygon was built and checked in an unwrapped frame,
+// so fixes 745 m from the protected point, just across the meridian, were
+// exported. Such a policy must now fail to load, so the track never reaches
+// Sanitize; the same scenario moved clear of the meridian is cut.
+func TestAntimeridianZoneCannotLoad(t *testing.T) {
+	const zone = `{"salt":"s","zones":[{"name":"home","around":{"lat":-16.8,"lon":%s},"radius_m":2000}]}`
+	_, err := LoadPolicy(strings.NewReader(strings.Replace(zone, "%s", "179.995", 1)))
+	if err == nil || !strings.Contains(err.Error(), "zones[0].around") {
+		t.Fatalf("err = %v, want a zones[0].around load error", err)
+	}
+
+	// Mirror: protected point 0.105° west of where it was, fixes likewise.
+	p := policyFor(t, strings.Replace(zone, "%s", "179.890", 1))
+	in := walk(t0, LatLon{-16.8, 179.897}, LatLon{-16.8, 179.898}, LatLon{-16.8, 179.899},
+		LatLon{-16.8, 179.95}, LatLon{-16.8, 179.951})
+	out, rep := sanitize(t, p, in)
+	if len(rep.ZonesHit) != 1 || rep.ZonesHit[0] != "home" {
+		t.Errorf("zones_hit = %v, want [home]", rep.ZonesHit)
+	}
+	for _, pt := range out.Points {
+		if pt.Lon < 179.9 {
+			t.Errorf("fix inside the zone exported: lon %v", pt.Lon)
+		}
+	}
+}

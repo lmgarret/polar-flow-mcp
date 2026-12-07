@@ -66,6 +66,10 @@ const (
 	maxVertexDistR    = 1.25
 	minDerivedVertexN = 8
 	maxDerivedVertexN = 12
+	// maxReachR bounds how far any accepted vertex lies from the protected
+	// point: around is inside the polygon, so within maxVertexDistR of the
+	// centroid, and every vertex is within maxVertexDistR of it too.
+	maxReachR = 2 * maxVertexDistR
 )
 
 // checkMargin keeps checkDerived slightly stricter than the invariants, so
@@ -81,12 +85,16 @@ const checkMargin = 1e-6
 // Candidates come from one HMAC stream; a candidate that fails a check is
 // discarded and the next one drawn from the continuing stream. If none
 // passes within derivePolygonMaxAttempts it returns an error, never an
-// unchecked polygon.
+// unchecked polygon. A zone that could reach a pole or the ±180° meridian
+// fails at once: the construction does not wrap, so it is never drawn.
 func derivePolygon(salt, name string, around LatLon, radiusM float64) (Polygon, error) {
 	return derivePolygonAttempts(salt, name, around, radiusM, derivePolygonMaxAttempts)
 }
 
 func derivePolygonAttempts(salt, name string, around LatLon, radiusM float64, attempts int) (Polygon, error) {
+	if err := checkReach(around, radiusM); err != nil {
+		return nil, err
+	}
 	s := newSaltedStream(salt, name, around, radiusM)
 	for range attempts {
 		if pg := candidatePolygon(s, around, radiusM); checkDerived(pg, around, radiusM) {
@@ -94,6 +102,23 @@ func derivePolygonAttempts(salt, name string, around LatLon, radiusM float64, at
 		}
 	}
 	return nil, errors.New("no derived polygon satisfied the zone invariants")
+}
+
+// checkReach rejects a zone whose polygon could leave the valid lat/lon
+// range: every vertex checkDerived accepts lies within maxReachR·radiusM of
+// around, so a zone clear of the poles and the meridian by that much never
+// needs to wrap. Errors carry no coordinates.
+func checkReach(around LatLon, radiusM float64) error {
+	reach := maxReachR * radiusM
+	dLat := reach / metresPerDegLat
+	dLon := reach / (metresPerDegLon * math.Cos(around.Lat*math.Pi/180))
+	if !validLat(around.Lat-dLat) || !validLat(around.Lat+dLat) {
+		return errors.New("zone would reach a pole; move it towards the equator or shrink radius_m")
+	}
+	if !validLon(around.Lon-dLon) || !validLon(around.Lon+dLon) {
+		return errors.New("zone would cross the ±180° meridian; keep the protected point at least 2.5 × radius_m from it")
+	}
+	return nil
 }
 
 // candidatePolygon draws one polygon from s. In a local metre frame: n
@@ -131,7 +156,7 @@ func candidatePolygon(s *saltedStream, around LatLon, radiusM float64) Polygon {
 // lat/lon polygon, not the construction's intermediate values.
 func checkDerived(pg Polygon, around LatLon, radiusM float64) bool {
 	n := len(pg)
-	if n < minDerivedVertexN || n > maxDerivedVertexN || !pg.Contains(around) || !isSimple(pg) {
+	if n < minDerivedVertexN || n > maxDerivedVertexN || !inRange(pg) || !pg.Contains(around) || !isSimple(pg) {
 		return false
 	}
 	lo, hi := 1+checkMargin, 1-checkMargin
@@ -153,6 +178,16 @@ func checkDerived(pg Polygon, around LatLon, radiusM float64) bool {
 	for i := range n {
 		d := math.Hypot(xs[i]-gx, ys[i]-gy)
 		if d < minVertexDistR*radiusM*lo || d > maxVertexDistR*radiusM*hi {
+			return false
+		}
+	}
+	return true
+}
+
+// inRange reports whether every vertex is finite and within ±90°/±180°.
+func inRange(pg Polygon) bool {
+	for _, v := range pg {
+		if !validLat(v.Lat) || !validLon(v.Lon) {
 			return false
 		}
 	}
