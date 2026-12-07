@@ -86,6 +86,12 @@ untrusted.others -> trusted.jar: blocked by file perms {
   A warning is logged at startup if `BIND_ADDRESS` is non-localhost and inbound
   auth is off. To expose it publicly, enable either the static API key or the
   OAuth Authorization Server (below).
+- **GPX export links bypass inbound auth by design.** With
+  `PRIVACY_POLICY_PATH` set, `/exports/{id}/{filename}` serves sanitised GPX
+  files to anyone holding the link until it expires (`EXPORT_TTL`, 10 minutes
+  by default): the 256-bit id is the only credential. It is never logged by the
+  server, but treat a link like a password while it is live. See
+  [Track privacy](/polar-flow-mcp/explanation/track-privacy/#the-download-link).
 
 ## Exposing publicly: static API key
 

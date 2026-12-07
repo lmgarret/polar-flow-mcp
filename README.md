@@ -188,6 +188,7 @@ The server reads `/.env` on startup via `godotenv` — credentials are in memory
 | `get_training_session_details` | Compact detail of one session: totals, time in HR / speed / power zones, per-rep splits of a planned target (pace, HR, power), laps, hills |
 | `get_training_session_samples` | A session's HR / speed / pace / power / cadence / altitude curves, averaged into fixed buckets; one rep or a time window at a time |
 | `get_training_session_track` | A session's GPS track (fixes with their offset from the start), evenly down-sampled |
+| `export_training_session_gpx` | Export a session as a privacy-sanitised GPX file (privacy zones cut, sensors stripped per a server-side policy), fetched by a short-lived download link — only when `PRIVACY_POLICY_PATH` is set |
 | `get_progress_summary` | Aggregated training totals over a range |
 | `get_daily_activity` | 24/7 activity per day: steps, active time, calories, intensity bands, day/night HR; intraday curves for one day |
 | `get_sleep` | Recorded nights: sleep times, duration, Sleep Score, continuity, stages and hypnogram |
@@ -241,6 +242,15 @@ Optional:
 - `LOG_LEVEL`, `LOG_FILE`
 - `MCP_API_KEY` — enable inbound auth with a fixed pre-shared key (see below)
 - `OAUTH_PUBLIC_URL` (+ `OAUTH_ALLOWED_EMAIL`, `OAUTH_TRUSTED_PROXIES`) — enable inbound OAuth (see below)
+
+GPX export (see [Export a session as a private GPX file](https://lmgarret.github.io/polar-flow-mcp/guides/private-gpx-export/)):
+
+| Variable | Default | Range / format |
+|----------|---------|----------------|
+| `PRIVACY_POLICY_PATH` | unset — export off | Path to the privacy policy JSON; setting it registers `export_training_session_gpx`. An invalid file stops startup. |
+| `EXPORT_BASE_URL` | `OAUTH_PUBLIC_URL` if set | `http(s)://host[:port]`, no path; origin of the download links (HTTP transport only). May be an internal Docker address. |
+| `EXPORT_DIR` | unset | Directory each export is also written to (created `0700`); `session-*.gpx` files in it are deleted after `EXPORT_TTL`. |
+| `EXPORT_TTL` | `10m` | Go duration, 1–60 minutes. |
 
 ## Exposing to the internet (Claude.ai)
 

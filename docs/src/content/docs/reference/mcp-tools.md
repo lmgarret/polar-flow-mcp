@@ -5,8 +5,10 @@ sidebar:
   order: 1
 ---
 
-polar-flow-mcp exposes thirty-three tools backed by the
-[ogen](https://github.com/ogen-go/ogen)-generated client in `internal/flow/`.
+polar-flow-mcp exposes thirty-five tools backed by the
+[ogen](https://github.com/ogen-go/ogen)-generated client in `internal/flow/`,
+plus [`export_training_session_gpx`](#export_training_session_gpx), which is
+registered only when a privacy policy is configured.
 All tools act as the single Polar Flow account configured via `POLAR_EMAIL` /
 `POLAR_PASSWORD`.
 
@@ -571,8 +573,40 @@ notice, not an error.
    "points": [{"t_s": 4, "lat": 48.838001, "lon": 2.440151, "altitude_m": 66.1}, …]}
 ```
 
-To produce a GPX/TCX file, write it from these points (the server does not
-render one). Polar's own export formats are not read by this tool.
+This tool is for reading where a session went. To share a session on another
+platform, use [`export_training_session_gpx`](#export_training_session_gpx)
+instead: it writes a privacy-sanitised GPX file at full resolution. Polar's own
+export formats are not read by this tool.
+
+## `export_training_session_gpx`
+
+Exports one exercise of a completed session as a GPX file with every point
+inside the server's privacy zones removed, the loop closed where possible, and
+the sensor channels the policy does not keep stripped. The file is delivered by
+a short-lived download link (`file.download_url`) and, with `EXPORT_DIR` set,
+also written to disk (`file.path`) — never inline. **Registered only when
+`PRIVACY_POLICY_PATH` is set.** Read-only towards Polar; no confirmation.
+
+| Argument | Type | Default |
+|----------|------|---------|
+| `session_id` | integer | required |
+| `exercise_id` | integer — exercise of a multi-sport session | the first |
+
+**Response:** `{type, session_id, exercise_id, file, report}`, `type` always
+`session_export`; the text block is a one-paragraph summary with a ready-made
+`curl -fsSLo` command. The full result shape, every report field, the error
+messages and the policy file format are in the
+[GPX export reference](/polar-flow-mcp/reference/export-gpx/).
+
+```json
+{"session_id": 9000000001}
+→ {"type": "session_export", "session_id": 9000000001, "exercise_id": 9000000101,
+   "file": {"name": "session-9000000001.gpx", "mime_type": "application/gpx+xml",
+            "size_bytes": 284113, "sha256": "…", "expires_at": "2026-12-07T18:42:00Z",
+            "download_url": "https://polar.example.com/exports/<id>/session-9000000001.gpx"},
+   "report": {"points_in": 3611, "points_out": 3340, "zones_hit": ["zone-a"],
+              "loop_attempted": true, "loop_closed": true, "stripped": ["hr", "cadence", "power"], …}}
+```
 
 ## Activity and sleep
 

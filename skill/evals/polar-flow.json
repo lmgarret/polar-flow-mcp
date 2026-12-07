@@ -67,5 +67,14 @@
       "Calls create_training_target with both duration_s 2700 and distance_m 10000 and no phases",
       "Does not convert the request into speed zones or a phased workout"
     ]
+  },
+  {
+    "skills": ["polar-flow"],
+    "query": "Share my run from this morning to Strava.",
+    "expected_behavior": [
+      "Finds the session with list_training_sessions, then calls export_training_session_gpx with its session_id",
+      "Does not call get_training_session_track to build a GPX file by hand",
+      "Fetches download_url from a shell (or gives the user the link) and does not paste the GPX contents into chat"
+    ]
   }
 ]

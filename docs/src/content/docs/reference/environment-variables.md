@@ -93,6 +93,26 @@ When `OAUTH_PUBLIC_URL` **is** set, the server is fail-closed:
 | `OAUTH_ACCESS_TTL_MINUTES` | `60` | Access-token lifetime in minutes. |
 | `OAUTH_REFRESH_TTL_HOURS` | `720` | Refresh-token lifetime in hours (default 30 days). |
 
+## GPX export
+
+These enable and configure the
+[`export_training_session_gpx`](/polar-flow-mcp/reference/export-gpx/) tool,
+which hands out a privacy-sanitised GPX file by a short-lived download link.
+The feature is off unless `PRIVACY_POLICY_PATH` is set. The other three are
+validated at startup even when it is not, so a typo fails early. Walkthrough:
+[Export a session as a private GPX file](/polar-flow-mcp/guides/private-gpx-export/).
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PRIVACY_POLICY_PATH` | *(unset → export off)* | Path to the [privacy policy](/polar-flow-mcp/reference/export-gpx/#policy-file) JSON file. Setting it registers the export tool and, on the HTTP transport, the `/exports/` download route. An unreadable or invalid file stops the server at startup. A file readable by group or other logs a warning (it locates your privacy zones; `chmod 600` it). |
+| `EXPORT_BASE_URL` | `OAUTH_PUBLIC_URL` when that is set, else unset | Origin download links are built on, e.g. `https://polar.example.com` or an internal address such as `http://polar-flow-mcp:8080`. `http` or `https`, scheme and host (and port) only — no path, query or credentials. Used on the HTTP transport only. |
+| `EXPORT_DIR` | *(unset)* | Directory each export is also written to (files mode `0600`), and the result then carries its `path`. The delivery path for the stdio transport. Created with mode `0700` when missing. Use a directory dedicated to exports: files named `session-*.gpx` in it are deleted once older than `EXPORT_TTL`. |
+| `EXPORT_TTL` | `10m` | How long an export stays downloadable, as a Go duration string (`10m`, `30m`, `1h`). Range 1–60 minutes; a bare number such as `10` is rejected. |
+
+With the export enabled but neither a download URL (HTTP transport with
+`EXPORT_BASE_URL` or `OAUTH_PUBLIC_URL`) nor `EXPORT_DIR`, the tool still
+exists but every call answers with an error naming the variables to set.
+
 ## Removed (no longer used)
 
 The following env vars existed before the migration to the Polar Flow web

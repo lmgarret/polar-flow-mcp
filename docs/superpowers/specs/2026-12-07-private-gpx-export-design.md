@@ -180,13 +180,16 @@ For an `around` zone the library builds an irregular polygon such that:
 - It is a deterministic function of `salt`, the zone name, the point and the
   radius (e.g. HMAC-SHA256 as the randomness source). No other input, no clock.
 - The protected point is inside it, at least `0.3 × radius_m` from every edge.
-- The polygon's centroid is at least `0.25 × radius_m` away from the protected
-  point, in a salt-determined direction.
-- 8–12 vertices, with vertex distances from the polygon's own centre varying
-  between `0.8 ×` and `1.25 × radius_m`; simple (non-self-intersecting).
+- The polygon's area centroid is at least `0.25 × radius_m` away from the
+  protected point, in a salt-determined direction.
+- 8–12 vertices, with vertex distances from the polygon's area centroid
+  varying between `0.8 ×` and `1.25 × radius_m`; simple (non-self-intersecting).
 
 The exact construction is the builder's; these invariants are tested, including
-across many salts.
+across many salts. Every invariant is also checked on each finished candidate
+polygon: a candidate that fails is discarded and the next one is drawn from the
+same salted stream. If no candidate passes within a bounded number of draws,
+the policy fails to load; an unchecked polygon is never used.
 
 ### Sanitisation steps, in order
 

@@ -81,6 +81,15 @@ sessions can change their numbers; on a watch-recorded session only `note`
 and `feeling` can change. The date can't change at all: moving a session
 means deleting and re-logging it, and only if the user agrees.
 
+**"Share my run on Strava" (or any other platform)**: `list_training_sessions`
+→ `export_training_session_gpx(session_id)`. If you have a shell, fetch
+`download_url` with the command the result gives (or read `path`) and hand the
+file on from there; never paste the file's contents into chat. Without a
+shell, give the user the link. Don't hand-build a GPX from
+`get_training_session_track`: that skips the server's privacy policy. If the
+export tool isn't available, the server has no privacy policy configured: say
+so instead of working around it.
+
 **Several writes (e.g. a week of workouts).** Copy this checklist and work
 through it:
 

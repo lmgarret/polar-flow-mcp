@@ -22,6 +22,7 @@ is enabled** (`OAUTH_PUBLIC_URL` set).
 | `/mcp/oauth/register` | POST | none | RFC 7591 Dynamic Client Registration. Issues a stateless `client_id` for a public PKCE client; redirect URIs are restricted to the Claude callbacks + loopback. |
 | `/mcp/oauth/authorize` | GET | forward-auth | Browser consent endpoint. **Must be forward-auth'd by your proxy** — the proxy logs the user in and sets the identity header; the server checks the email allowlist and issues a PKCE-bound code. |
 | `/mcp/oauth/token` | POST | none (PKCE) | Token endpoint: `authorization_code` (with PKCE verification) and `refresh_token` grants. Returns the signed access + refresh JWTs. |
+| `/exports/{id}/{filename}` | GET, HEAD | the unguessable id in the path | Downloads a GPX file made by `export_training_session_gpx`. **Only mounted when `PRIVACY_POLICY_PATH` is set.** Deliberately outside `MCP_API_KEY` / OAuth so an agent's shell can fetch it with plain `curl`; the 256-bit id is the authorisation and is redacted to `/exports/…` in the access log. Unknown, expired and wrong-filename requests all get the same `404`. See [GPX export](/polar-flow-mcp/reference/export-gpx/#download-route). |
 
 ## What's gone
 
