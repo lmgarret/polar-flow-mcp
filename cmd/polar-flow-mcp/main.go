@@ -108,9 +108,8 @@ func main() {
 	var exportStore *exportstore.Store
 	if exp != nil {
 		exportStore = exp.store
-		// TODO(task 8): register the export tool here, passing exp.policy,
-		// exp.store, exp.baseURL (empty on stdio) and exp.dir.
 	}
+	registerExportTool(mcpServer, flowClient, exp)
 
 	// Warm up the Polar session in the background. Login is deferred out of the
 	// startup path (so the transport serves the MCP handshake immediately); this
@@ -298,6 +297,21 @@ type exports struct {
 	store   *exportstore.Store
 	baseURL string // download origin; empty on stdio (no download route there)
 	dir     string // optional on-disk copy directory (EXPORT_DIR)
+}
+
+// registerExportTool registers export_training_session_gpx when exports are
+// enabled (exp non-nil, i.e. a privacy policy was loaded); otherwise the tool
+// does not exist.
+func registerExportTool(s *server.MCPServer, fc *flow.Client, exp *exports) {
+	if exp == nil {
+		return
+	}
+	mcp.RegisterExportTool(s, fc, mcp.ExportDeps{
+		Policy:  exp.policy,
+		Store:   exp.store,
+		BaseURL: exp.baseURL,
+		Dir:     exp.dir,
+	})
 }
 
 // exportJanitorInterval is how often expired exports are swept.

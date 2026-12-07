@@ -15,6 +15,7 @@ import (
 
 	"github.com/lmgarret/polar-flow-mcp/internal/config"
 	"github.com/lmgarret/polar-flow-mcp/internal/exportstore"
+	"github.com/lmgarret/polar-flow-mcp/internal/flow"
 )
 
 // A route file above mcp-go's 4 MiB default body limit must still reach the
@@ -223,5 +224,36 @@ func TestSetupExportsDisabled(t *testing.T) {
 	exp, err := setupExports(t.Context(), &config.Config{}, bufferLogger(&bytes.Buffer{}))
 	if err != nil || exp != nil {
 		t.Fatalf("setupExports with no policy = %v, %v; want nil, nil", exp, err)
+	}
+}
+
+// export_training_session_gpx exists only when a privacy policy was loaded.
+func TestRegisterExportTool(t *testing.T) {
+	fc, err := flow.NewForTesting("http://127.0.0.1:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const name = "export_training_session_gpx"
+
+	off := server.NewMCPServer("test", "0")
+	registerExportTool(off, fc, nil)
+	if _, ok := off.ListTools()[name]; ok {
+		t.Errorf("%s is registered without a privacy policy", name)
+	}
+
+	cfg := &config.Config{
+		Transport:         "http",
+		PrivacyPolicyPath: writePolicy(t, validPolicy, 0o600),
+		ExportBaseURL:     "https://polar.example.com",
+		ExportTTL:         10 * time.Minute,
+	}
+	exp, err := setupExports(t.Context(), cfg, bufferLogger(&bytes.Buffer{}))
+	if err != nil || exp == nil {
+		t.Fatalf("setupExports = %v, %v", exp, err)
+	}
+	on := server.NewMCPServer("test", "0")
+	registerExportTool(on, fc, exp)
+	if _, ok := on.ListTools()[name]; !ok {
+		t.Errorf("%s is not registered with a privacy policy", name)
 	}
 }
