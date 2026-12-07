@@ -71,6 +71,8 @@ func TestSessionActivityBasic(t *testing.T) {
 	}
 }
 
+// Without an ALTITUDE series, elevation is each fix's GPS altitude (null stays
+// null).
 func TestSessionActivityPositionsCopied(t *testing.T) {
 	a, err := SessionActivity(activityDetails(t, periodTree(utcPlus2), threeFixes), 2)
 	if err != nil {
@@ -86,6 +88,48 @@ func TestSessionActivityPositionsCopied(t *testing.T) {
 	if p2.EleM == nil || *p2.EleM != 374 {
 		t.Errorf("point 2 elevation = %v, want 374", p2.EleM)
 	}
+}
+
+// The barometric ALTITUDE series wins over the fix's GPS altitude, joined to
+// the nearest sample. Past the end of the series, or on a null reading, the
+// fix's own altitude is used; with neither, nil.
+func TestSessionActivityElevationFromAltitudeSeries(t *testing.T) {
+	d := activityDetails(t, periodTree(utcPlus2), `"COORDINATE":{"samples":[
+		{"latitude":46.5,"longitude":6.6,"altitude":372.5,"time":"PT0.3S"},
+		{"latitude":46.5001,"longitude":6.6001,"altitude":373,"time":"PT1S"},
+		{"latitude":46.5002,"longitude":6.6002,"altitude":380,"time":"PT2S"},
+		{"latitude":46.5003,"longitude":6.6003,"altitude":381,"time":"PT3S"},
+		{"latitude":46.5004,"longitude":6.6004,"altitude":null,"time":"PT4S"}]},
+		"ALTITUDE":{"samples":{"interval":"PT1S","values":[370.1,null,370.3]}}`)
+	a, err := SessionActivity(d, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		at   string
+		want *float64
+	}{
+		{"0.3 s: series sample at 0 s, not the fix's 372.5", ptrFloat(370.1)},
+		{"1 s: null reading, the fix's altitude", ptrFloat(373)},
+		{"2 s: series sample, not the fix's 380", ptrFloat(370.3)},
+		{"3 s: past the end, the fix's altitude", ptrFloat(381)},
+		{"4 s: past the end, fix without altitude", nil},
+	}
+	for i, c := range cases {
+		got := a.Points[i].EleM
+		if (got == nil) != (c.want == nil) || (got != nil && *got != *c.want) {
+			t.Errorf("%s: elevation = %s, want %s", c.at, floatStr(got), floatStr(c.want))
+		}
+	}
+}
+
+func ptrFloat(v float64) *float64 { return &v }
+
+func floatStr(v *float64) string {
+	if v == nil {
+		return "nil"
+	}
+	return fmt.Sprint(*v)
 }
 
 func TestSessionActivitySubSecondFixTimes(t *testing.T) {

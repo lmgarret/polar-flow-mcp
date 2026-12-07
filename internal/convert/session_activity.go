@@ -46,7 +46,9 @@ var ErrNoUTCOffset = errors.New("the session carries no UTC offset")
 // Every point is a recorded COORDINATE fix with a valid position and a
 // parseable offset, timed in UTC; HR, cadence and power come from the
 // recorded sample nearest the fix (within half the series' interval), else
-// nil. Elevation is the fix's GPS altitude. Sport is the exercise's
+// nil. Elevation comes from the barometric ALTITUDE series by the same
+// nearest-sample rule; where that series is absent or has no reading for the
+// fix, from the fix's own (coarser) GPS altitude, else nil. Sport is the exercise's
 // SportCategory; Name is left empty (the details response carries none).
 func SessionActivity(d *gen.SessionDetails, exerciseID int64) (trackprivacy.Activity, error) {
 	if d == nil {
@@ -70,6 +72,7 @@ func SessionActivity(d *gen.SessionDetails, exerciseID int64) (trackprivacy.Acti
 	start := localStart.Add(-time.Duration(offsetMs) * time.Millisecond).UTC()
 
 	hr, cadence, power := seriesOf(block.HEARTRATE), seriesOf(block.CADENCE), seriesOf(block.POWER)
+	altitude := seriesOf(block.ALTITUDE)
 	points := make([]trackprivacy.Point, 0, len(fixes.Samples))
 	for _, f := range fixes.Samples {
 		secs, ok := ISO8601DurationToSecondsF(f.Time)
@@ -83,9 +86,7 @@ func SessionActivity(d *gen.SessionDetails, exerciseID int64) (trackprivacy.Acti
 			HR:      hr.at(secs),
 			Cadence: cadence.at(secs),
 			PowerW:  power.at(secs),
-		}
-		if v, has := f.Altitude.Get(); has && !math.IsNaN(v) && !math.IsInf(v, 0) {
-			p.EleM = &v
+			EleM:    elevation(altitude, f, secs),
 		}
 		points = append(points, p)
 	}
@@ -140,21 +141,42 @@ func seriesOf(opt gen.OptNilSampleSeries) sensorSeries {
 	return sensorSeries{step: step, values: s.Samples.Values}
 }
 
-// at returns the recorded value nearest secs, rounded to an integer: the
-// sample at round(secs / step), which lies within half a step of secs. nil
-// past either end of the series or on a null reading.
-func (s sensorSeries) at(secs float64) *int {
+// nearest returns the recorded value nearest secs: the sample at
+// round(secs / step), which lies within half a step of secs. ok=false past
+// either end of the series or on a null reading.
+func (s sensorSeries) nearest(secs float64) (float64, bool) {
 	if s.step <= 0 {
-		return nil
+		return 0, false
 	}
 	i := int(math.Round(secs / s.step))
 	if i < 0 || i >= len(s.values) {
-		return nil
+		return 0, false
 	}
 	v, ok := s.values[i].Get()
 	if !ok || math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0, false
+	}
+	return v, true
+}
+
+// at is nearest rounded to an integer; nil without a reading.
+func (s sensorSeries) at(secs float64) *int {
+	v, ok := s.nearest(secs)
+	if !ok {
 		return nil
 	}
 	n := int(math.Round(v))
 	return &n
+}
+
+// elevation is the barometric ALTITUDE reading nearest the fix, else the
+// fix's own GPS altitude, else nil. Neither is interpolated.
+func elevation(altitude sensorSeries, f gen.CoordinateSample, secs float64) *float64 {
+	if v, ok := altitude.nearest(secs); ok {
+		return &v
+	}
+	if v, ok := f.Altitude.Get(); ok && !math.IsNaN(v) && !math.IsInf(v, 0) {
+		return &v
+	}
+	return nil
 }
