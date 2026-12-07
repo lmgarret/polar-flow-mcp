@@ -33,3 +33,31 @@ type Activity struct {
 // first. It is treated as planar in raw lat/lon, which is accurate enough for
 // zones at most a few kilometres wide.
 type Polygon []LatLon
+
+// Report summarises what Sanitize did. It never contains coordinates, so it is
+// safe to show in chat. Distances are haversine metres rounded to 0.1 m.
+type Report struct {
+	PointsIn     int     `json:"points_in"`
+	PointsOut    int     `json:"points_out"`
+	DistanceInM  float64 `json:"distance_in_m"`  // every consecutive pair
+	DistanceOutM float64 `json:"distance_out_m"` // within segments only
+	DurationInS  int     `json:"duration_in_s"`
+	DurationOutS int     `json:"duration_out_s"`
+	// ZonesHit names the zones that contained a point or crossed a line
+	// between two kept points, in policy file order. Never nil.
+	ZonesHit []string `json:"zones_hit"`
+	// HeadTrimmedM is the input path from the first input point to the first
+	// output point; TailTrimmedM from the last output point to the last input
+	// point.
+	HeadTrimmedM  float64 `json:"head_trimmed_m"`
+	TailTrimmedM  float64 `json:"tail_trimmed_m"`
+	InteriorCuts  int     `json:"interior_cuts"`
+	LoopAttempted bool    `json:"loop_attempted"`
+	LoopClosed    bool    `json:"loop_closed"`
+	// Stripped lists the sensor channels the policy does not keep, as a
+	// subset of hr, cadence, power, elevation in that order. Never nil.
+	Stripped []string `json:"stripped"`
+	// StartShiftS is the uniform time shift applied by start rounding, in
+	// whole seconds (truncated towards zero); always ≤ 0.
+	StartShiftS int `json:"start_shift_s"`
+}
