@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/binary"
+	"errors"
 	"math"
 	"strconv"
 )
@@ -53,37 +54,67 @@ func (s *saltedStream) float() float64 {
 // between returns a uniform value in [lo, hi).
 func (s *saltedStream) between(lo, hi float64) float64 { return lo + (hi-lo)*s.float() }
 
-// derivePolygon builds the irregular, off-centre polygon of an around zone.
-// It is a deterministic function of its inputs. Guarantees (tested): 8–12
-// vertices, simple, around inside it at least 0.3·radiusM from every edge,
-// and the polygon's centroid at least 0.25·radiusM from around.
-//
-// Construction, in a local metre frame centred on around: n vertices at
-// evenly spaced angles around a ring centre, each jittered by up to a quarter
-// step and placed 0.80–1.25·R from it (monotonic angles keep the ring
-// simple); the ring is then shifted so its area centroid lies 0.25–0.30·R
-// from around in a salt-determined direction. The shift moves the ring centre
-// at most ~0.5·R from around, which leaves every edge ≥ ~0.42·R away (checked
-// over 60 000 salts).
-func derivePolygon(salt, name string, around LatLon, radiusM float64) Polygon {
-	s := newSaltedStream(salt, name, around, radiusM)
+// derivePolygonMaxAttempts bounds the candidate redraws of derivePolygon.
+// Nearly every first candidate passes; the bound only guarantees termination.
+const derivePolygonMaxAttempts = 1000
 
-	// The ring around its own centre, in metres.
-	n := 8 + int(s.float()*5) // 8..12
+// Derived-zone invariants, as fractions of the radius.
+const (
+	minEdgeDistR      = 0.30 // protected point to every edge
+	minCentroidDistR  = 0.25 // protected point to the area centroid
+	minVertexDistR    = 0.80 // area centroid to every vertex
+	maxVertexDistR    = 1.25
+	minDerivedVertexN = 8
+	maxDerivedVertexN = 12
+)
+
+// checkMargin keeps checkDerived slightly stricter than the invariants, so
+// float rounding in another projection of the same polygon cannot flip them.
+const checkMargin = 1e-6
+
+// derivePolygon builds the irregular, off-centre polygon of an around zone.
+// It is a deterministic function of its inputs. Every returned polygon has
+// passed checkDerived: 8–12 vertices, simple, around inside it at least
+// 0.3·radiusM from every edge, its area centroid at least 0.25·radiusM from
+// around, and every vertex 0.8–1.25·radiusM from that centroid.
+//
+// Candidates come from one HMAC stream; a candidate that fails a check is
+// discarded and the next one drawn from the continuing stream. If none
+// passes within derivePolygonMaxAttempts it returns an error, never an
+// unchecked polygon.
+func derivePolygon(salt, name string, around LatLon, radiusM float64) (Polygon, error) {
+	return derivePolygonAttempts(salt, name, around, radiusM, derivePolygonMaxAttempts)
+}
+
+func derivePolygonAttempts(salt, name string, around LatLon, radiusM float64, attempts int) (Polygon, error) {
+	s := newSaltedStream(salt, name, around, radiusM)
+	for range attempts {
+		if pg := candidatePolygon(s, around, radiusM); checkDerived(pg, around, radiusM) {
+			return pg, nil
+		}
+	}
+	return nil, errors.New("no derived polygon satisfied the zone invariants")
+}
+
+// candidatePolygon draws one polygon from s. In a local metre frame: n
+// vertices at evenly spaced angles around a ring centre, each jittered by up
+// to a quarter step (monotonic angles keep the ring simple) and placed
+// 0.88–1.14·R from it; the ring is then shifted so its area centroid lies
+// 0.26–0.30·R from around in a salt-determined direction. The radius band is
+// narrower than the 0.8–1.25·R invariant so that the area centroid, which
+// the jitter pulls off the ring centre, still leaves every vertex within it.
+func candidatePolygon(s *saltedStream, around LatLon, radiusM float64) Polygon {
+	n := minDerivedVertexN + int(s.float()*(maxDerivedVertexN-minDerivedVertexN+1))
 	step := 2 * math.Pi / float64(n)
 	xs, ys := make([]float64, n), make([]float64, n)
 	for i := range n {
 		a := float64(i)*step + s.between(-0.25, 0.25)*step
-		r := s.between(0.80, 1.25) * radiusM
+		r := s.between(0.88, 1.14) * radiusM
 		xs[i], ys[i] = r*math.Cos(a), r*math.Sin(a)
 	}
 
-	// Place the ring so that its area centroid, not just its centre, sits
-	// d from around in direction theta: the jittered radii pull the area
-	// centroid off the ring centre by up to ~0.2·R, which could otherwise
-	// bring it back over the protected point.
 	theta := s.between(0, 2*math.Pi)
-	d := s.between(0.25, 0.30) * radiusM
+	d := s.between(0.26, 0.30) * radiusM
 	gx, gy := ringCentroid(xs, ys)
 	ox, oy := d*math.Cos(theta)-gx, d*math.Sin(theta)-gy
 
@@ -93,6 +124,65 @@ func derivePolygon(salt, name string, around LatLon, radiusM float64) Polygon {
 		pg[i] = LatLon{Lat: around.Lat + (ys[i]+oy)/metresPerDegLat, Lon: around.Lon + (xs[i]+ox)/mPerDegLon}
 	}
 	return pg
+}
+
+// checkDerived reports whether pg meets every derived-zone invariant for the
+// protected point around and radius radiusM. It measures the finished
+// lat/lon polygon, not the construction's intermediate values.
+func checkDerived(pg Polygon, around LatLon, radiusM float64) bool {
+	n := len(pg)
+	if n < minDerivedVertexN || n > maxDerivedVertexN || !pg.Contains(around) || !isSimple(pg) {
+		return false
+	}
+	lo, hi := 1+checkMargin, 1-checkMargin
+	xs, ys := make([]float64, n), make([]float64, n)
+	for i, p := range pg {
+		xs[i] = (p.Lon - around.Lon) * math.Cos(around.Lat*math.Pi/180) * metresPerDegLon
+		ys[i] = (p.Lat - around.Lat) * metresPerDegLat
+	}
+	for i := range n {
+		j := (i + 1) % n
+		if distToSegment(0, 0, xs[i], ys[i], xs[j], ys[j]) < minEdgeDistR*radiusM*lo {
+			return false
+		}
+	}
+	gx, gy := ringCentroid(xs, ys)
+	if math.Hypot(gx, gy) < minCentroidDistR*radiusM*lo {
+		return false
+	}
+	for i := range n {
+		d := math.Hypot(xs[i]-gx, ys[i]-gy)
+		if d < minVertexDistR*radiusM*lo || d > maxVertexDistR*radiusM*hi {
+			return false
+		}
+	}
+	return true
+}
+
+// isSimple reports whether no two non-adjacent edges of pg touch.
+func isSimple(pg Polygon) bool {
+	n := len(pg)
+	for a := range n {
+		for b := a + 2; b < n; b++ {
+			if a == 0 && b == n-1 {
+				continue // adjacent through the closing edge
+			}
+			if segmentsIntersect(pg[a], pg[(a+1)%n], pg[b], pg[(b+1)%n]) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// distToSegment is the distance from (px, py) to the segment a–b.
+func distToSegment(px, py, ax, ay, bx, by float64) float64 {
+	dx, dy := bx-ax, by-ay
+	t := 0.0
+	if l2 := dx*dx + dy*dy; l2 > 0 {
+		t = math.Max(0, math.Min(1, ((px-ax)*dx+(py-ay)*dy)/l2))
+	}
+	return math.Hypot(px-(ax+t*dx), py-(ay+t*dy))
 }
 
 // ringCentroid is the area centroid of the closed ring (xs[i], ys[i]).

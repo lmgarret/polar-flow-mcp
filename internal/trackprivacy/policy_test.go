@@ -34,7 +34,7 @@ func TestLoadPolicyValid(t *testing.T) {
 		t.Errorf("work polygon = %v", zones[1].Polygon)
 	}
 	home := LatLon{46.5191, 6.6323}
-	if !reflect.DeepEqual(zones[0].Polygon, derivePolygon("long-random-string", "home", home, 500)) {
+	if !reflect.DeepEqual(zones[0].Polygon, mustDerive(t, "long-random-string", "home", home, 500)) {
 		t.Error("home polygon is not the derived one")
 	}
 	assertOptions(t, p, map[string]bool{}, true)

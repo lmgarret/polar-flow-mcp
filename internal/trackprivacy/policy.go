@@ -199,7 +199,11 @@ func aroundZone(zf zoneFile, salt string) (Zone, error) {
 		return Zone{}, errors.New(": salt is required when a zone uses around")
 	}
 	around := LatLon{Lat: *a.Lat, Lon: *a.Lon}
-	return Zone{Name: zf.Name, Polygon: derivePolygon(salt, zf.Name, around, *zf.RadiusM)}, nil
+	pg, err := derivePolygon(salt, zf.Name, around, *zf.RadiusM)
+	if err != nil {
+		return Zone{}, fmt.Errorf(".around: %w", err)
+	}
+	return Zone{Name: zf.Name, Polygon: pg}, nil
 }
 
 // explicitPolygon validates [lat, lon] pairs into a polygon.
