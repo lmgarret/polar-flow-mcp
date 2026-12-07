@@ -16,6 +16,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path"
+	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -26,8 +29,10 @@ import (
 	"github.com/lmgarret/polar-flow-mcp/internal/auth"
 	"github.com/lmgarret/polar-flow-mcp/internal/config"
 	"github.com/lmgarret/polar-flow-mcp/internal/convert"
+	"github.com/lmgarret/polar-flow-mcp/internal/exportstore"
 	"github.com/lmgarret/polar-flow-mcp/internal/flow"
 	"github.com/lmgarret/polar-flow-mcp/internal/mcp"
+	"github.com/lmgarret/polar-flow-mcp/internal/trackprivacy"
 )
 
 // Build metadata, injected at link time via -ldflags "-X main.version=…".
@@ -95,6 +100,18 @@ func main() {
 	mcp.RegisterTools(mcpServer, flowClient)
 	mcp.RegisterResources(mcpServer)
 
+	exp, err := setupExports(ctx, cfg, slog.Default())
+	if err != nil {
+		slog.Error("failed to initialise GPX export", "error", err)
+		os.Exit(1)
+	}
+	var exportStore *exportstore.Store
+	if exp != nil {
+		exportStore = exp.store
+		// TODO(task 8): register the export tool here, passing exp.policy,
+		// exp.store, exp.baseURL (empty on stdio) and exp.dir.
+	}
+
 	// Warm up the Polar session in the background. Login is deferred out of the
 	// startup path (so the transport serves the MCP handshake immediately); this
 	// gets it ready before the first tool call and surfaces credential problems
@@ -116,7 +133,7 @@ func main() {
 	case "stdio":
 		runStdio(ctx, mcpServer)
 	case "http":
-		runHTTP(ctx, cfg, mcpServer)
+		runHTTP(ctx, cfg, mcpServer, exportStore)
 	default:
 		slog.Error("unsupported transport", "transport", cfg.Transport)
 		os.Exit(1)
@@ -141,7 +158,9 @@ func newStreamableHTTPServer(mcpServer *server.MCPServer) *server.StreamableHTTP
 	return server.NewStreamableHTTPServer(mcpServer, server.WithMaxRequestBodyBytes(maxRequestBodyBytes))
 }
 
-func runHTTP(ctx context.Context, cfg *config.Config, mcpServer *server.MCPServer) {
+// runHTTP serves /mcp (behind the configured inbound auth) and, when
+// exportStore is non-nil, the export download route (outside it).
+func runHTTP(ctx context.Context, cfg *config.Config, mcpServer *server.MCPServer, exportStore *exportstore.Store) {
 	if !cfg.OAuth.Enabled && cfg.APIKey == "" && cfg.BindAddress != "127.0.0.1" && cfg.BindAddress != "::1" {
 		slog.Warn(
 			"BIND_ADDRESS is not localhost and inbound auth is disabled — /mcp is unauthenticated; "+
@@ -192,10 +211,11 @@ func runHTTP(ctx context.Context, cfg *config.Config, mcpServer *server.MCPServe
 	})
 	mux.Handle("/mcp", mcpHandler)
 	mux.Handle("/mcp/", mcpHandler)
+	registerExportRoute(mux, exportStore)
 
 	srv := &http.Server{
 		Addr:    cfg.BindAddress + ":" + cfg.Port,
-		Handler: withHTTPLogging(mux),
+		Handler: withHTTPLogging(mux, slog.Default()),
 		// No WriteTimeout: the streamable-HTTP transport holds GET requests open
 		// as long-lived SSE streams for server→client notifications, and a
 		// WriteTimeout would force-close them on a fixed interval. ReadHeaderTimeout
@@ -224,7 +244,9 @@ func runHTTP(ctx context.Context, cfg *config.Config, mcpServer *server.MCPServe
 // that makes transport-level problems — a handshake that never gets answered, a
 // request that arrives before the listener is ready — visible at a glance.
 // Health-probe traffic on /healthz is logged at debug to avoid drowning it out.
-func withHTTPLogging(next http.Handler) http.Handler {
+// Export download paths are redacted (see redactPath): their id is the only
+// credential guarding the file.
+func withHTTPLogging(next http.Handler, log *slog.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		rpc := rpcMethod(r)
@@ -235,9 +257,9 @@ func withHTTPLogging(next http.Handler) http.Handler {
 		if r.URL.Path == "/healthz" {
 			level = slog.LevelDebug
 		}
-		slog.Log(r.Context(), level, "http: request",
+		log.Log(r.Context(), level, "http: request",
 			"method", r.Method,
-			"path", r.URL.Path,
+			"path", redactPath(r.URL.Path),
 			"rpc_method", rpc,
 			"status", sw.status,
 			"duration_ms", time.Since(start).Milliseconds(),
@@ -245,6 +267,131 @@ func withHTTPLogging(next http.Handler) http.Handler {
 			"session", r.Header.Get("Mcp-Session-Id"),
 		)
 	})
+}
+
+// exportsPrefix is the path prefix of the export download route.
+const exportsPrefix = "/exports/"
+
+// redactPath returns "/exports/…" for any path under /exports/, else the path.
+// The path is also checked in cleaned form, so a non-canonical spelling such as
+// "//exports/<id>/…" (which the mux answers with a redirect) is redacted too.
+func redactPath(p string) string {
+	if strings.HasPrefix(p, exportsPrefix) || strings.HasPrefix(path.Clean(p), exportsPrefix) {
+		return exportsPrefix + "…"
+	}
+	return p
+}
+
+// registerExportRoute mounts the export download route on mux when store is
+// non-nil. It is deliberately NOT wrapped by the inbound auth middleware: the
+// unguessable id in the path is the authorisation (and is never logged).
+func registerExportRoute(mux *http.ServeMux, store *exportstore.Store) {
+	if store == nil {
+		return
+	}
+	mux.Handle("GET "+exportsPrefix+"{id}/{filename}", store.Handler())
+}
+
+// exports is the GPX-export wiring handed to the export tool.
+type exports struct {
+	policy  *trackprivacy.Policy
+	store   *exportstore.Store
+	baseURL string // download origin; empty on stdio (no download route there)
+	dir     string // optional on-disk copy directory (EXPORT_DIR)
+}
+
+// exportJanitorInterval is how often expired exports are swept.
+const exportJanitorInterval = time.Minute
+
+// setupExports loads the privacy policy, creates the export store and starts
+// the janitor that expires exports until ctx is done. It returns nil, nil when
+// PRIVACY_POLICY_PATH is unset: the feature is off.
+func setupExports(ctx context.Context, cfg *config.Config, log *slog.Logger) (*exports, error) {
+	if cfg.PrivacyPolicyPath == "" {
+		return nil, nil
+	}
+	policy, err := loadPrivacyPolicy(cfg.PrivacyPolicyPath, log)
+	if err != nil {
+		return nil, err
+	}
+	exp := &exports{
+		policy: policy,
+		store:  exportstore.New(cfg.ExportTTL, time.Now),
+		dir:    cfg.ExportDir,
+	}
+	if cfg.Transport == "http" {
+		exp.baseURL = cfg.ExportBaseURL
+	}
+	go runExportJanitor(ctx, exp.store, exp.dir, cfg.ExportTTL, log)
+	log.Info("GPX export enabled",
+		"zones", len(policy.Zones()),
+		"base_url", exp.baseURL,
+		"export_dir", exp.dir,
+		"ttl", cfg.ExportTTL,
+	)
+	return exp, nil
+}
+
+// loadPrivacyPolicy opens and validates the policy file; warns when the file
+// is readable by group or other.
+func loadPrivacyPolicy(path string, log *slog.Logger) (*trackprivacy.Policy, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open privacy policy: %w", err)
+	}
+	defer func() { _ = f.Close() }()
+
+	if fi, err := f.Stat(); err == nil && fi.Mode().Perm()&0o044 != 0 {
+		log.Warn("privacy policy file is readable by group or other — it locates your privacy zones; chmod 600 it",
+			"path", path, "mode", fi.Mode().Perm().String())
+	}
+
+	policy, err := trackprivacy.LoadPolicy(f)
+	if err != nil {
+		return nil, fmt.Errorf("privacy policy %s: %w", path, err)
+	}
+	return policy, nil
+}
+
+// runExportJanitor sweeps expired exports from store, and from dir when set,
+// every exportJanitorInterval until ctx is done.
+func runExportJanitor(ctx context.Context, store *exportstore.Store, dir string, ttl time.Duration, log *slog.Logger) {
+	ticker := time.NewTicker(exportJanitorInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-ticker.C:
+			store.Sweep()
+			if dir != "" {
+				sweepExportDir(dir, ttl, now, log)
+			}
+		}
+	}
+}
+
+// sweepExportDir removes the regular files named session-*.gpx in dir whose
+// modification time is older than ttl at now. Best effort: failures are logged
+// and skipped.
+func sweepExportDir(dir string, ttl time.Duration, now time.Time, log *slog.Logger) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		log.Warn("export janitor: cannot read EXPORT_DIR", "dir", dir, "error", err)
+		return
+	}
+	for _, e := range entries {
+		if ok, _ := filepath.Match("session-*.gpx", e.Name()); !ok || !e.Type().IsRegular() {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || now.Sub(info.ModTime()) <= ttl {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil && !errors.Is(err, os.ErrNotExist) {
+			log.Warn("export janitor: cannot remove expired export", "file", e.Name(), "error", err)
+		}
+	}
 }
 
 // rpcMethod peeks the JSON-RPC method from a POST body without consuming it: it

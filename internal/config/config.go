@@ -55,6 +55,24 @@ type Config struct {
 	// (delegating browser login to a forward-auth proxy) and requires a valid
 	// Bearer access token on /mcp. See internal/auth for how these are enforced.
 	OAuth OAuthConfig
+
+	// PrivacyPolicyPath is the privacy policy JSON for the GPX export
+	// (PRIVACY_POLICY_PATH). Empty disables the export feature entirely: no
+	// tool, no download route, no store.
+	PrivacyPolicyPath string
+
+	// ExportBaseURL is the origin export download URLs are built on
+	// (EXPORT_BASE_URL, else OAuth.PublicURL), without a trailing slash. Empty
+	// when neither is set. Only meaningful on the HTTP transport.
+	ExportBaseURL string
+
+	// ExportDir is an optional directory each export is also written to
+	// (EXPORT_DIR). Created with mode 0700 when missing.
+	ExportDir string
+
+	// ExportTTL is how long an export stays downloadable (EXPORT_TTL, a Go
+	// duration such as "10m"; default 10 minutes, range 1–60 minutes).
+	ExportTTL time.Duration
 }
 
 // OAuthConfig configures the server as a self-contained OAuth 2.1 Authorization
@@ -183,6 +201,10 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
+	if err := loadExport(cfg); err != nil {
+		return nil, err
+	}
+
 	return cfg, nil
 }
 
@@ -215,6 +237,88 @@ func loadAPIKey(cfg *Config) error {
 		)
 	}
 	cfg.APIKey = key
+	return nil
+}
+
+// Export TTL default and bounds (EXPORT_TTL).
+const (
+	defaultExportTTL = 10 * time.Minute
+	minExportTTL     = time.Minute
+	maxExportTTL     = 60 * time.Minute
+)
+
+// loadExport populates and validates the GPX-export settings. It runs after
+// loadOAuth so EXPORT_BASE_URL can fall back to the validated OAuth origin.
+func loadExport(cfg *Config) error {
+	cfg.PrivacyPolicyPath = strings.TrimSpace(os.Getenv("PRIVACY_POLICY_PATH"))
+
+	cfg.ExportBaseURL = strings.TrimRight(strings.TrimSpace(os.Getenv("EXPORT_BASE_URL")), "/")
+	if cfg.ExportBaseURL == "" {
+		cfg.ExportBaseURL = cfg.OAuth.PublicURL
+	} else if err := requireOriginURL("EXPORT_BASE_URL", cfg.ExportBaseURL); err != nil {
+		return err
+	}
+
+	ttl, err := boundedDurationEnv("EXPORT_TTL", defaultExportTTL, minExportTTL, maxExportTTL)
+	if err != nil {
+		return err
+	}
+	cfg.ExportTTL = ttl
+
+	cfg.ExportDir = strings.TrimSpace(os.Getenv("EXPORT_DIR"))
+	if cfg.ExportDir != "" {
+		if err := ensurePrivateDir("EXPORT_DIR", cfg.ExportDir); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// requireOriginURL validates that raw is a bare http(s) origin: scheme and
+// host only, no credentials, path, query or fragment. Plain http is allowed
+// for any host, since the origin may be an internal (e.g. Docker network)
+// address.
+func requireOriginURL(name, raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return fmt.Errorf("%s must be an absolute http(s) URL; got %q", name, raw)
+	}
+	if u.User != nil || u.Path != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return fmt.Errorf("%s must be an origin only (scheme and host, e.g. https://polar.example.com); got %q", name, raw)
+	}
+	return nil
+}
+
+// boundedDurationEnv reads a Go duration env var (e.g. "10m"). An unset or
+// empty value yields def; anything unparsable or outside [lo, hi] is an error.
+func boundedDurationEnv(name string, def, lo, hi time.Duration) (time.Duration, error) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return def, nil
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil || d < lo || d > hi {
+		return 0, fmt.Errorf("%s must be a duration between %d and %d minutes (e.g. %q); got %q",
+			name, lo/time.Minute, hi/time.Minute, "10m", raw)
+	}
+	return d, nil
+}
+
+// ensurePrivateDir makes sure dir is a directory, creating it (and any
+// missing parents) with mode 0700 when absent.
+func ensurePrivateDir(name, dir string) error {
+	fi, err := os.Stat(dir)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			return fmt.Errorf("%s: create directory %q: %w", name, dir, err)
+		}
+		return nil
+	case err != nil:
+		return fmt.Errorf("%s: %w", name, err)
+	case !fi.IsDir():
+		return fmt.Errorf("%s must be a directory; %q is not", name, dir)
+	}
 	return nil
 }
 

@@ -2,6 +2,8 @@
 package config_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -31,6 +33,10 @@ func clearConfigEnv(t *testing.T) {
 		"OAUTH_ACCESS_TTL_MINUTES",
 		"OAUTH_REFRESH_TTL_HOURS",
 		"MCP_API_KEY",
+		"PRIVACY_POLICY_PATH",
+		"EXPORT_BASE_URL",
+		"EXPORT_DIR",
+		"EXPORT_TTL",
 	} {
 		t.Setenv(key, "")
 	}
@@ -315,4 +321,149 @@ func TestLoad_APIKey(t *testing.T) {
 			t.Fatalf("error = %v, want a mutual-exclusion error", err)
 		}
 	})
+}
+
+func TestLoad_ExportDefaults(t *testing.T) {
+	clearConfigEnv(t)
+	withCreds(t)
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.PrivacyPolicyPath != "" || cfg.ExportBaseURL != "" || cfg.ExportDir != "" {
+		t.Errorf("export settings = %q, %q, %q; want all empty",
+			cfg.PrivacyPolicyPath, cfg.ExportBaseURL, cfg.ExportDir)
+	}
+	if cfg.ExportTTL != 10*time.Minute {
+		t.Errorf("ExportTTL = %v, want 10m", cfg.ExportTTL)
+	}
+}
+
+// withOAuth sets a minimal valid OAuth configuration on publicURL.
+func withOAuth(t *testing.T, publicURL string) {
+	t.Helper()
+	t.Setenv("OAUTH_PUBLIC_URL", publicURL)
+	t.Setenv("OAUTH_ALLOWED_EMAIL", "me@example.com")
+	t.Setenv("OAUTH_TRUSTED_PROXIES", "10.0.0.0/8")
+}
+
+func TestLoad_ExportSettings(t *testing.T) {
+	cases := []struct {
+		name     string
+		env      map[string]string
+		oauthURL string
+		wantURL  string
+		wantTTL  time.Duration
+		wantPath string
+	}{
+		{
+			name:    "base URL trailing slash trimmed",
+			env:     map[string]string{"EXPORT_BASE_URL": "https://polar.example.com/"},
+			wantURL: "https://polar.example.com",
+			wantTTL: 10 * time.Minute,
+		},
+		{
+			name:     "base URL falls back to OAUTH_PUBLIC_URL",
+			oauthURL: "https://p.example.com",
+			wantURL:  "https://p.example.com",
+			wantTTL:  10 * time.Minute,
+		},
+		{
+			name:     "explicit base URL wins over OAUTH_PUBLIC_URL",
+			env:      map[string]string{"EXPORT_BASE_URL": "http://polar-flow-mcp:8080"},
+			oauthURL: "https://p.example.com",
+			wantURL:  "http://polar-flow-mcp:8080",
+			wantTTL:  10 * time.Minute,
+		},
+		{
+			name:    "TTL override",
+			env:     map[string]string{"EXPORT_TTL": "5m"},
+			wantTTL: 5 * time.Minute,
+		},
+		{
+			name:     "policy path stored",
+			env:      map[string]string{"PRIVACY_POLICY_PATH": "/etc/polar/privacy.json"},
+			wantTTL:  10 * time.Minute,
+			wantPath: "/etc/polar/privacy.json",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			clearConfigEnv(t)
+			withCreds(t)
+			if tc.oauthURL != "" {
+				withOAuth(t, tc.oauthURL)
+			}
+			for k, v := range tc.env {
+				t.Setenv(k, v)
+			}
+			cfg, err := config.Load()
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if cfg.ExportBaseURL != tc.wantURL {
+				t.Errorf("ExportBaseURL = %q, want %q", cfg.ExportBaseURL, tc.wantURL)
+			}
+			if cfg.ExportTTL != tc.wantTTL {
+				t.Errorf("ExportTTL = %v, want %v", cfg.ExportTTL, tc.wantTTL)
+			}
+			if cfg.PrivacyPolicyPath != tc.wantPath {
+				t.Errorf("PrivacyPolicyPath = %q, want %q", cfg.PrivacyPolicyPath, tc.wantPath)
+			}
+		})
+	}
+}
+
+func TestLoad_ExportValidation(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "not-a-dir")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name string
+		key  string
+		val  string
+	}{
+		{"base URL ftp scheme", "EXPORT_BASE_URL", "ftp://x"},
+		{"base URL without scheme", "EXPORT_BASE_URL", "polar.example.com"},
+		{"base URL with path", "EXPORT_BASE_URL", "https://x/path"},
+		{"base URL with query", "EXPORT_BASE_URL", "https://x?q=1"},
+		{"base URL with fragment", "EXPORT_BASE_URL", "https://x#f"},
+		{"TTL below minimum", "EXPORT_TTL", "30s"},
+		{"TTL above maximum", "EXPORT_TTL", "61m"},
+		{"TTL not a duration", "EXPORT_TTL", "abc"},
+		{"dir is a regular file", "EXPORT_DIR", file},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			clearConfigEnv(t)
+			withCreds(t)
+			t.Setenv(tc.key, tc.val)
+			_, err := config.Load()
+			if err == nil || !strings.Contains(err.Error(), tc.key) {
+				t.Fatalf("error = %v, want one naming %s", err, tc.key)
+			}
+		})
+	}
+}
+
+func TestLoad_ExportDirCreated(t *testing.T) {
+	clearConfigEnv(t)
+	withCreds(t)
+	dir := filepath.Join(t.TempDir(), "exports", "nested")
+	t.Setenv("EXPORT_DIR", dir)
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.ExportDir != dir {
+		t.Errorf("ExportDir = %q, want %q", cfg.ExportDir, dir)
+	}
+	fi, err := os.Stat(dir)
+	if err != nil {
+		t.Fatalf("EXPORT_DIR not created: %v", err)
+	}
+	if !fi.IsDir() || fi.Mode().Perm() != 0o700 {
+		t.Errorf("EXPORT_DIR mode = %v, want a 0700 directory", fi.Mode())
+	}
 }
