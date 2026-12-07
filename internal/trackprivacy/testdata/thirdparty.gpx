@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="Example Watch 9000" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xmlns:ns3="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <metadata>
+    <name>Metadata name, not the track's</name>
+    <author><name>Somebody</name></author>
+    <link href="https://example.com/device"><text>Example Watch 9000</text></link>
+    <time>2026-12-07T09:00:00+02:00</time>
+    <bounds minlat="46.5" minlon="6.6" maxlat="46.6" maxlon="6.7"/>
+  </metadata>
+  <trk>
+    <name>Morning Run</name>
+    <type>running</type>
+    <trkseg>
+      <trkpt lat="46.501" lon="6.6015">
+        <ele>412.0</ele>
+        <time>2026-12-07T09:13:42.500+02:00</time>
+        <extensions>
+          <gpxtpx:TrackPointExtension>
+            <gpxtpx:hr>140</gpxtpx:hr>
+            <gpxtpx:cad>85</gpxtpx:cad>
+          </gpxtpx:TrackPointExtension>
+        </extensions>
+      </trkpt>
+      <trkpt lat="46.5011" lon="6.6016">
+        <time>2026-12-07T07:13:52Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>Second track</name>
+    <type>cycling</type>
+    <trkseg>
+      <trkpt lat="46.502" lon="6.603">
+        <time>2026-12-07T09:20:00+02:00</time>
+        <extensions>
+          <power>230</power>
+          <ns3:TrackPointExtension>
+            <ns3:hr>145</ns3:hr>
+          </ns3:TrackPointExtension>
+        </extensions>
+      </trkpt>
+      <trkpt lat="46.5021" lon="6.6031">
+        <time>2026-12-07T09:20:10.25+02:00</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

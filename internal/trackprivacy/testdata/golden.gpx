@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="trackprivacy" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
+  <trk>
+    <type>running</type>
+    <trkseg>
+      <trkpt lat="46.5010000" lon="6.6015000">
+        <ele>412.3</ele>
+        <time>2026-12-07T07:13:42Z</time>
+        <extensions>
+          <gpxtpx:TrackPointExtension>
+            <gpxtpx:hr>150</gpxtpx:hr>
+            <gpxtpx:cad>88</gpxtpx:cad>
+          </gpxtpx:TrackPointExtension>
+          <power>210</power>
+        </extensions>
+      </trkpt>
+      <trkpt lat="46.5011234" lon="6.6016789">
+        <time>2026-12-07T07:13:52Z</time>
+      </trkpt>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="46.5020000" lon="6.6030000">
+        <time>2026-12-07T07:14:02Z</time>
+      </trkpt>
+      <trkpt lat="-33.8688197" lon="-151.2092955">
+        <time>2026-12-07T07:14:12Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>
