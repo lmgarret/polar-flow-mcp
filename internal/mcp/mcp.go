@@ -439,7 +439,8 @@ func RegisterTools(s *server.MCPServer, fc *flow.Client) {
 	gss := mcpgo.NewTool("get_training_session_summary",
 		mcpgo.WithDescription(
 			"Return the summary view of one completed training session by id: totals such as "+
-				"duration, distance, average/max HR, calories, and sport. Use "+
+				"duration, distance, average/max HR, calories, and sport, plus rpe — the user's "+
+				"Rate of Perceived Exertion (1-10, null when never rated). Use "+
 				"get_training_session_details for zones, interval reps and laps, and "+
 				"get_training_session_samples for the HR / pace / power curves.",
 		),

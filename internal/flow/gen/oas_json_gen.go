@@ -22624,11 +22624,18 @@ func (s *TrainingSessionDataUpdate) encodeFields(e *jx.Encoder) {
 			s.Feeling.Encode(e)
 		}
 	}
+	{
+		if s.Rpe.Set {
+			e.FieldStart("rpe")
+			s.Rpe.Encode(e)
+		}
+	}
 }
 
-var jsonFieldsNameOfTrainingSessionDataUpdate = [2]string{
+var jsonFieldsNameOfTrainingSessionDataUpdate = [3]string{
 	0: "note",
 	1: "feeling",
+	2: "rpe",
 }
 
 // Decode decodes TrainingSessionDataUpdate from json.
@@ -22658,6 +22665,16 @@ func (s *TrainingSessionDataUpdate) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"feeling\"")
+			}
+		case "rpe":
+			if err := func() error {
+				s.Rpe.Reset()
+				if err := s.Rpe.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"rpe\"")
 			}
 		default:
 			return d.Skip()

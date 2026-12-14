@@ -7930,11 +7930,9 @@ components:
       type: object
       description: 'Request body for `PUT /api/training/analysis/updateTrainingData/{id}` —
 
-        the session page''s inline note/feeling box. A true partial update: only
-
-        `note` and `feeling` are read, every other key is silently ignored.
-
-        Captured 2026-09-28.
+        the session page''s inline note/feeling box. A true partial update:
+        `note`, `feeling` and `rpe` are read, every other key is silently
+        ignored. Captured 2026-09-28; `rpe` probed live 2026-12-14.
 
         '
       properties:
@@ -7961,8 +7959,20 @@ components:
             '
           example: '0.19'
           nullable: true
+        rpe:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: 'User RPE (Rate of Perceived Exertion) as an integer 1–10.
+            Omitted/null → unchanged. `null` answered 200 probed live
+            2026-12-14 but its stored effect was not verified — do not rely on
+            clearing RPE via null.
+            '
+          example: 7
+          nullable: true
       example:
         note: inline note edit
+        rpe: 7
     TargetFromFavoriteRequest:
       type: object
       description: 'Request body for `POST /training/target/createTargetFromFavourite` —

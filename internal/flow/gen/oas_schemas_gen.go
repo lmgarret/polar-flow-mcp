@@ -13942,8 +13942,8 @@ func (s *TrainingSessionCreate) SetSaveHeartRateSamples(val bool) {
 }
 
 // Request body for `PUT /api/training/analysis/updateTrainingData/{id}` — the session page's inline
-// note/feeling box. A true partial update: only `note` and `feeling` are read, every other key is
-// silently ignored. Captured 2026-09-28.
+// note/feeling box. A true partial update: `note`, `feeling` and `rpe` are read, every other key is
+// silently ignored. Captured 2026-09-28; `rpe` probed live 2026-12-14.
 // Ref: #/components/schemas/TrainingSessionDataUpdate
 type TrainingSessionDataUpdate struct {
 	// New note, ≤ 10 000 chars (longer → 400). `""` clears it. Missing/null → unchanged.
@@ -13952,6 +13952,10 @@ type TrainingSessionDataUpdate struct {
 	// outside `[0,1]` → 400. ⚠ Unlike editTraining, null here is stored as `0.0` ("no feeling") —
 	// omit the key to leave the feeling unchanged.
 	Feeling OptNilString `json:"feeling"`
+	// User RPE (Rate of Perceived Exertion) as an integer 1–10. Omitted/null → unchanged. `null`
+	// answered 200 probed live 2026-12-14 but its stored effect was not verified — do not rely on
+	// clearing RPE via null.
+	Rpe OptNilInt `json:"rpe"`
 }
 
 // GetNote returns the value of Note.
@@ -13964,6 +13968,11 @@ func (s *TrainingSessionDataUpdate) GetFeeling() OptNilString {
 	return s.Feeling
 }
 
+// GetRpe returns the value of Rpe.
+func (s *TrainingSessionDataUpdate) GetRpe() OptNilInt {
+	return s.Rpe
+}
+
 // SetNote sets the value of Note.
 func (s *TrainingSessionDataUpdate) SetNote(val OptNilString) {
 	s.Note = val
@@ -13972,6 +13981,11 @@ func (s *TrainingSessionDataUpdate) SetNote(val OptNilString) {
 // SetFeeling sets the value of Feeling.
 func (s *TrainingSessionDataUpdate) SetFeeling(val OptNilString) {
 	s.Feeling = val
+}
+
+// SetRpe sets the value of Rpe.
+func (s *TrainingSessionDataUpdate) SetRpe(val OptNilInt) {
+	s.Rpe = val
 }
 
 // Request body for `PUT /api/training/editTraining/{id}` — the "Modifier la séance" form

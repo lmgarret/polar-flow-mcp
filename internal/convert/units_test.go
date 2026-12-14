@@ -254,6 +254,33 @@ func TestPolarEnumTail(t *testing.T) {
 	}
 }
 
+func TestRPEKeyToNumber(t *testing.T) {
+	tests := []struct {
+		key  string
+		want int
+		ok   bool
+	}{
+		{"RPE_NONE", 1, true},
+		{"RPE_EASY", 2, true},
+		{"RPE_LIGHT", 3, true},
+		{"RPE_FAIRLY_BRISK", 4, true},
+		{"RPE_BRISK", 5, true},
+		{"RPE_MODERATE", 6, true},
+		{"RPE_FAIRLY_HARD", 7, true},
+		{"RPE_HARD", 8, true},
+		{"RPE_EXHAUSTING", 9, true},
+		{"RPE_EXTREME", 10, true},
+		{"RPE_UNKNOWN", 0, false},
+		{"", 0, false},
+	}
+	for _, tt := range tests {
+		got, ok := RPEKeyToNumber(tt.key)
+		if ok != tt.ok || got != tt.want {
+			t.Errorf("RPEKeyToNumber(%q) = (%d, %v), want (%d, %v)", tt.key, got, ok, tt.want, tt.ok)
+		}
+	}
+}
+
 func TestPolarTextLen(t *testing.T) {
 	cases := map[string]int{"": 0, "abc": 3, "ééé": 3, "mcp–x": 5, "a🏃": 3, "🏃🏃": 4}
 	for in, want := range cases {

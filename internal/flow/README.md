@@ -17,7 +17,7 @@ from the OpenAPI spec in [`../../../polar-openapi-maker/`](https://github.com/lm
 | `gen/` | Generated ogen code (committed; regenerate via the `Regeneration` flow below) |
 | `client.go`, `login.go`, `cookies.go`, `jwt.go`, `errors.go`, `ops.go`, `transport_tls.go` | Hand-written wrapper around `gen.Client` |
 | `ops_favorites.go` | Favorites, routes and scheduling (`/api/favoritetarget`, `/api/favorites/*`, `/training/target/createTargetFromFavourite`) |
-| `ops_sessions.go` | Session existence check, delete, full edit (`editTraining`) and partial note/feeling update |
+| `ops_sessions.go` | Session existence check, delete, full edit (`editTraining`) and partial note/feeling/RPE update |
 | `ops_zones.go` | Sport profiles and training zones: list / read / create / delete a profile, save zones (`update-zones`), and `DefaultSportZones` via the non-persisting `POST /api/sports/profiles/{uuid}/recalculate` |
 | `ops_activity.go` | 24/7 activity (`/api/activity-timeline/loadFour`) and sleep (`sleep-api.flow.polar.com/api/sleep/report`, reached through `gen.WithServerURL`) |
 | `sports.go` | Cached sport catalogue behind `SportName` (sport-id validation for write tools) |

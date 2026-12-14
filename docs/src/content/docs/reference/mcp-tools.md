@@ -470,8 +470,8 @@ averages, sport, etc.
 
 **Response:** canonical session object — `session_duration_s` (seconds, decoded
 from the wire's ISO-8601 `PTxxM`), `distance_m`, `hr_avg` / `hr_max` (bpm),
-`calories`, `start_time` (ISO 8601), `note`, and `feeling` (1 = bad … 5 = great,
-`null` when unset). See [Units & dates](/polar-flow-mcp/reference/units-and-dates/).
+`calories`, `start_time` (ISO 8601), `note`, `feeling` (1 = bad … 5 = great,
+`null` when unset), and `rpe` (integer **1–10**, `null` when never rated). See [Units & dates](/polar-flow-mcp/reference/units-and-dates/).
 
 ## `get_training_session_details`
 
@@ -823,6 +823,7 @@ everything else keeps its current value. The date/time cannot be edited.
 | `name` | string | 1–100 characters |
 | `note` | string | ≤ 10 000 characters; `""` clears it |
 | `feeling` | integer | 1 (bad) – 5 (great) |
+| `rpe` | integer | 1 – 10 (rate of perceived exertion) |
 | `sport_id` | integer | must exist in `list_sports` |
 | `duration_s` | integer | 1 – 359999 seconds |
 | `distance_m` | number | 0 – 9 999 000 metres |
@@ -835,8 +836,10 @@ everything else keeps its current value. The date/time cannot be edited.
 {"session_id": 8429796771, "distance_m": 10200, "note": "Windy, legs heavy", "feeling": 3}
 ```
 
-- `note` and `feeling` alone go through Polar's partial note/feeling endpoint,
-  which is safe on any session.
+- `note`, `feeling` and `rpe` alone go through Polar's partial note/feeling
+  endpoint, which is safe on any session. `rpe` can be set alone or together with
+  `note`/`feeling`, not with `name`/`sport_id`/`duration_s`/`distance_m`/`hr_avg`/
+  `hr_max`/`kcal`/`speed_kmh` (that combination is rejected).
 - Any other field goes through the full edit form, which the tool only uses on
   single-exercise **manually entered** sessions (recorded sessions are refused:
   the web form re-synthesizes the heart-rate trace, which is unverified on

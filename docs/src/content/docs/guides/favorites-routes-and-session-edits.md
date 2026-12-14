@@ -90,7 +90,7 @@ edit_training_session {"session_id": 8429796771, "distance_m": 10200, "feeling":
 
 Pass only the fields that change. Feeling is a 1–5 rating (1 = bad,
 5 = great). The session's date and time cannot be changed, and on sessions
-recorded by a watch only the note and feeling can be edited. The tool checks
+recorded by a watch only the note, feeling and rpe can be edited. The tool checks
 every value against the limits Polar enforces before sending, because Polar
 itself only answers "server error" without saying which field was wrong.
 

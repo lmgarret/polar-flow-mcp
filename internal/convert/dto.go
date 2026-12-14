@@ -1,7 +1,10 @@
 package convert
 
 import (
+	"encoding/json"
 	"time"
+
+	"github.com/go-faster/jx"
 
 	"github.com/lmgarret/polar-flow-mcp/internal/flow/gen"
 )
@@ -107,6 +110,9 @@ type SessionSummary struct {
 	// Feeling is the user's 1 (worst) – 5 (best) rating, mapped from Flow's
 	// inverted 0–1 wire scale; null when never set or cleared.
 	Feeling *int `json:"feeling"`
+	// RPE is the user's Rate of Perceived Exertion (1–10), mapped from the
+	// stored rpevalue enum key; null when never rated or the key is unknown.
+	RPE *int `json:"rpe"`
 }
 
 // FromWireSessionSummary maps gen.SessionSummary to the canonical SessionSummary.
@@ -154,7 +160,27 @@ func FromWireSessionSummary(s *gen.SessionSummary) SessionSummary {
 		out.Note = CleanNote(v)
 	}
 	fillSessionFeelingAndSport(&out, s)
+	out.RPE = sessionRPE(s.TrainingLoadPro)
 	return out
+}
+
+// sessionRPE decodes the untyped trainingLoadPro payload down to the RPE
+// enum key and maps it to the canonical 1-10 rating. Any unmarshal error,
+// missing rpevalue, or unknown key yields nil.
+func sessionRPE(raw jx.Raw) *int {
+	if len(raw) == 0 {
+		return nil
+	}
+	var p struct {
+		Rpevalue string `json:"rpevalue"`
+	}
+	if err := json.Unmarshal(raw, &p); err != nil || p.Rpevalue == "" {
+		return nil
+	}
+	if v, ok := RPEKeyToNumber(p.Rpevalue); ok {
+		return &v
+	}
+	return nil
 }
 
 // fillSessionFeelingAndSport sets the 1–5 feeling rating and, when the
