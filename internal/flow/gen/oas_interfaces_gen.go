@@ -85,6 +85,10 @@ type GetFeaturesAvailableRes interface {
 	getFeaturesAvailableRes()
 }
 
+type GetNightlyRecoveryRes interface {
+	getNightlyRecoveryRes()
+}
+
 type GetProgressViewSummaryRes interface {
 	getProgressViewSummaryRes()
 }

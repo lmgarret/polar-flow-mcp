@@ -27,6 +27,7 @@ const (
 	GetFavoriteOperation                OperationName = "GetFavorite"
 	GetFavoriteExerciseTargetOperation  OperationName = "GetFavoriteExerciseTarget"
 	GetFeaturesAvailableOperation       OperationName = "GetFeaturesAvailable"
+	GetNightlyRecoveryOperation         OperationName = "GetNightlyRecovery"
 	GetProgressViewSummaryOperation     OperationName = "GetProgressViewSummary"
 	GetSleepReportOperation             OperationName = "GetSleepReport"
 	GetSportProfileOperation            OperationName = "GetSportProfile"

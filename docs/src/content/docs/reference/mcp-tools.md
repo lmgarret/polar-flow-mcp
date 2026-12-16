@@ -592,7 +592,7 @@ render one). Polar's own export formats are not read by this tool.
 ## Activity and sleep
 
 24/7 data a Polar device syncs to Flow. On an account without such a device
-both tools return empty results rather than errors.
+these tools return empty results rather than errors.
 
 ### `get_daily_activity`
 
@@ -640,6 +640,49 @@ Flow's sleep report only answers windows of 30–365 days, so shorter requests
 are widened and filtered. Its field meanings are taken from the Flow web UI's
 own code — the test account has no sleep-tracking device, so they are not yet
 confirmed against a populated capture.
+
+### `get_nightly_recharge`
+
+| Argument | Type | Default |
+|----------|------|---------|
+| `from_date` | `YYYY-MM-DD` | today − 13 days |
+| `to_date` | `YYYY-MM-DD` | today; at most 365 days inclusive (`to_date` at most 364 days after `from_date`) |
+
+One entry per recorded night, sorted ascending by `date`: `rri_ms` (mean R-R
+interval), `rri_28d_avg_ms`, `rmssd_ms` (RMSSD heart-rate variability),
+`rmssd_28d_avg_ms`, `respiration_interval_ms`,
+`respiration_interval_28d_avg_ms`, `recovery_indicator` (Nightly Recovery
+Indicator), `ans_status` and `ans_rate` (autonomic nervous system status and
+rate). Intervals are in milliseconds. Any metric Flow has not recorded is
+`null`. Empty when no nightly-recovery-capable device is synced.
+
+Three status verdicts come with each day. Flow's API returns no status fields
+— the Flow web UI computes them client-side, and so does this tool:
+
+- `recovery_status` — the recovery indicator 1..6 as `very_poor`, `poor`,
+  `compromised`, `ok`, `good` or `very_good`; `null` when the indicator is
+  missing or outside 1..6.
+- `ans_charge_status` — from `ans_status`: `< -6` `much_below_usual`,
+  `< -2` `below_usual`, `< 2` `usual`, `< 6` `above_usual`, otherwise
+  `much_above_usual`; `null` when `ans_status` is `null`.
+- `sleep_status` — the night's raw Sleep Score minus its rolling 28-day
+  average, classified `<= -10` `much_below_usual`, `< -3.33` `below_usual`,
+  `< 3.33` `usual`, `<= 10` `above_usual`, otherwise `much_above_usual`.
+
+`sleep_status` needs an extra read of the sleep report covering 27 days
+before `from_date` (the rolling baseline window) plus the requested range; it
+is `null` when no scored sleep night matches the date, and a sleep-report
+error fails the whole call. The read is skipped when there are no recharge
+days.
+
+Fetched from `GET /api/nightly-recovery/{from}/{to}` with
+`X-Requested-With: XMLHttpRequest`. Unlike `get_daily_activity` and `get_sleep`,
+this tool has no MCP-app UI: it returns a text summary plus the structured
+`{"type": "nightly_recharge", "from_date": …, "to_date": …, "days": […]}` payload.
+
+Flow treats the range start as exclusive for recent dates, so the client
+requests one day earlier and filters the records back to the requested
+`[from_date, to_date]` window — both endpoints stay inclusive for you.
 
 ## Favorites and routes
 

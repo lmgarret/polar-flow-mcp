@@ -12,6 +12,7 @@ import (
 
 	"github.com/lmgarret/polar-flow-mcp/internal/convert"
 	"github.com/lmgarret/polar-flow-mcp/internal/flow"
+	"github.com/lmgarret/polar-flow-mcp/internal/flow/gen"
 )
 
 // Ranges the read tools accept. Activity is fetched four days per request, so
@@ -208,6 +209,151 @@ func sleepText(from, to time.Time, nights []convert.SleepNight, avg convert.Slee
 		b.WriteString("\n")
 	}
 	return b.String()
+}
+
+// GetNightlyRechargeHandler returns Nightly Recharge records over a date range.
+func GetNightlyRechargeHandler(fc *flow.Client) toolHandler {
+	return func(ctx context.Context, req mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
+		from, to, err := dateRangeArgs(req, 14, flow.NightlyRecoveryRangeMaxDays)
+		if err != nil {
+			return mcpgo.NewToolResultError(err.Error()), nil
+		}
+		wire, err := fc.NightlyRecovery(ctx, from, to)
+		if err != nil {
+			return mcpgo.NewToolResultError(err.Error()), nil
+		}
+		days := make([]convert.NightlyRechargeDay, 0, len(wire))
+		for _, d := range wire {
+			days = append(days, convert.FromWireNightlyRechargeDay(d))
+		}
+		sort.Slice(days, func(i, j int) bool { return days[i].Date < days[j].Date })
+		if len(days) > 0 {
+			nights, err := fetchSleepNightsWithStatus(ctx, fc, from, to)
+			if err != nil {
+				return mcpgo.NewToolResultError(err.Error()), nil
+			}
+			byDate := make(map[string]string, len(nights))
+			for _, n := range nights {
+				if n.SleepStatus != nil {
+					byDate[n.Date] = *n.SleepStatus
+				}
+			}
+			for i := range days {
+				if s, ok := byDate[days[i].Date]; ok {
+					days[i].SleepStatus = &s
+				}
+			}
+		}
+		payload := map[string]any{
+			"type":      "nightly_recharge",
+			"from_date": from.Format(isoDate),
+			"to_date":   to.Format(isoDate),
+			"days":      days,
+		}
+		return widgetResultText(nightlyRechargeText(from, to, days), payload), nil
+	}
+}
+
+// fetchSleepNightsWithStatus loads the sleep report with 27 extra days of
+// history so Flow's 28-day rolling score baseline can be computed, and returns
+// the converted nights whose wake-up date lies in [from, to]. A range that
+// would exceed the 365-day sleep-report cap is fetched as two calls (history,
+// then the requested range).
+func fetchSleepNightsWithStatus(ctx context.Context, fc *flow.Client, from, to time.Time) ([]convert.SleepNight, error) {
+	historyFrom := from.AddDate(0, 0, -27)
+	var wire []gen.SleepNight
+	if to.Sub(historyFrom) <= time.Duration(flow.SleepMaxRangeDays)*24*time.Hour {
+		nights, err := fc.SleepNights(ctx, historyFrom, to)
+		if err != nil {
+			return nil, err
+		}
+		wire = nights
+	} else {
+		history, err := fc.SleepNights(ctx, historyFrom, from.AddDate(0, 0, -1))
+		if err != nil {
+			return nil, err
+		}
+		current, err := fc.SleepNights(ctx, from, to)
+		if err != nil {
+			return nil, err
+		}
+		wire = append(history, current...)
+	}
+	nights := convert.FromWireSleepNights(wire)
+	fromKey, toKey := from.Format(isoDate), to.Format(isoDate)
+	out := make([]convert.SleepNight, 0, len(nights))
+	for _, n := range nights {
+		if n.Date >= fromKey && n.Date <= toKey {
+			out = append(out, n)
+		}
+	}
+	return out, nil
+}
+
+func nightlyRechargeText(from, to time.Time, days []convert.NightlyRechargeDay) string {
+	if len(days) == 0 {
+		return fmt.Sprintf("No nightly recovery recorded between %s and %s. Nightly recharge needs a "+
+			"Polar device with nightly recovery support, synced to Flow.", from.Format(isoDate), to.Format(isoDate))
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Nightly recharge %s – %s: %d nights.\n", from.Format(isoDate), to.Format(isoDate), len(days))
+	for _, d := range days {
+		fmt.Fprintf(&b, "%s:", d.Date)
+		wrote := false
+		if d.RecoveryIndicator != nil {
+			fmt.Fprintf(&b, " recovery indicator %d", *d.RecoveryIndicator)
+			if d.RecoveryStatus != nil {
+				fmt.Fprintf(&b, " (%s)", statusLabel(*d.RecoveryStatus))
+			}
+			wrote = true
+		}
+		if d.AnsRate != nil {
+			fmt.Fprintf(&b, " ANS rate %d", *d.AnsRate)
+			wrote = true
+		}
+		if d.AnsStatus != nil {
+			fmt.Fprintf(&b, " ANS status %g", *d.AnsStatus)
+			if d.AnsChargeStatus != nil {
+				fmt.Fprintf(&b, " (%s)", statusLabel(*d.AnsChargeStatus))
+			}
+			wrote = true
+		}
+		for _, m := range []struct {
+			label string
+			value *float64
+			avg   *float64
+		}{
+			{"RRI", d.RriMS, d.Rri28dAvgMS},
+			{"RMSSD", d.RmssdMS, d.Rmssd28dAvgMS},
+			{"respiration", d.RespirationIntervalMS, d.RespirationInterval28dAvgMS},
+		} {
+			if m.value == nil && m.avg == nil {
+				continue
+			}
+			fmt.Fprintf(&b, " %s", m.label)
+			if m.value != nil {
+				fmt.Fprintf(&b, " %g ms", *m.value)
+			}
+			if m.avg != nil {
+				fmt.Fprintf(&b, " (28d avg %g ms)", *m.avg)
+			}
+			wrote = true
+		}
+		if d.SleepStatus != nil {
+			fmt.Fprintf(&b, ", sleep status %s", statusLabel(*d.SleepStatus))
+			wrote = true
+		}
+		if !wrote {
+			b.WriteString(" no metrics")
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
+// statusLabel renders a canonical snake_case status for the text summary.
+func statusLabel(s string) string {
+	return strings.ReplaceAll(s, "_", " ")
 }
 
 func deref(p *int) int {

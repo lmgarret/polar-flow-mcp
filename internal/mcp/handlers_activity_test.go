@@ -201,6 +201,137 @@ func TestGetSleep_EmptyAndValidation(t *testing.T) {
 	})
 }
 
+// nightlyRechargeFull is one daily record captured live 2026-12-16.
+const nightlyRechargeFull = `{"date":"2026-11-16","rri":1156,"rri28dayAverage":1109.5,"rmssd":56,"rmssd28dayAverage":55.9,"respirationInterval":4339,"recoveryIndicator":5,"respirationInterval28dayAverage":4388.5,"ansStatus":3.96572,"ansRate":4}`
+
+const nightlyRechargeSecond = `{"date":"2026-11-17","rri":1101,"rri28dayAverage":1111.0,"rmssd":54,"rmssd28dayAverage":56.1,"respirationInterval":4336,"recoveryIndicator":4,"respirationInterval28dayAverage":4389.2,"ansStatus":-1.21554,"ansRate":3}`
+
+const nightlyRechargeNull = `{"date":"2026-11-18","rri":null,"rri28dayAverage":null,"rmssd":null,"rmssd28dayAverage":null,"respirationInterval":null,"respirationInterval28dayAverage":null,"recoveryIndicator":null,"ansStatus":null,"ansRate":null}`
+
+//nolint:gocyclo // one sequential scenario
+func TestGetNightlyRecharge(t *testing.T) {
+	ff := newFakeFlow(t)
+	// Out of order on the wire; the handler must sort ascending. The first
+	// record predates from_date and must be filtered out: Flow's wire window
+	// starts one day before from_date.
+	before := strings.Replace(nightlyRechargeNull, `"date":"2026-11-18"`, `"date":"2026-11-15"`, 1)
+	ff.on("GET", "/api/nightly-recovery/2026-11-15/2026-12-16", 200, "application/json",
+		"["+before+","+nightlyRechargeSecond+","+nightlyRechargeNull+","+nightlyRechargeFull+"]")
+	// Sleep status for 2026-11-16: window [2026-10-20, 2026-11-16] holds the
+	// history night (71) and itself (78.46) → avg round(74.73) = 75, diff
+	// 3.46 → above_usual. The other recharge days have no sleep night.
+	night16 := strings.Replace(sleepNight, `"date":"2026-09-29"`, `"date":"2026-11-16"`, 1)
+	night15 := strings.Replace(strings.Replace(sleepNight, `"date":"2026-09-29"`, `"date":"2026-11-15"`, 1),
+		`"sleepScore":78.46`, `"sleepScore":71`, 1)
+	ff.on("GET", "/api/sleep/report", 200, "application/json", "["+night15+","+night16+"]")
+	res := callTool(t, GetNightlyRechargeHandler(ff.client()), map[string]any{
+		"from_date": "2026-11-16", "to_date": "2026-12-16",
+	})
+	if res.IsError {
+		t.Fatalf("error: %s", resultText(res))
+	}
+	reqs := ff.requests()
+	if len(reqs) != 2 {
+		t.Fatalf("requests = %+v, want 2 (nightly recovery + sleep report)", reqs)
+	}
+	r := reqs[0]
+	if r.Method != "GET" || r.Path != "/api/nightly-recovery/2026-11-15/2026-12-16" || r.XRequestedWith != "XMLHttpRequest" {
+		t.Fatalf("request = %+v", r)
+	}
+	// The sleep report carries 27 days of history for the 28-day baseline.
+	sq, _ := url.ParseQuery(reqs[1].Query)
+	if reqs[1].Path != "/api/sleep/report" || sq.Get("from") != "2026-10-20" || sq.Get("to") != "2026-12-16" {
+		t.Fatalf("sleep request = %+v", reqs[1])
+	}
+	p := widgetPayload(t, res, "nightly_recharge")
+	if p["from_date"] != "2026-11-16" || p["to_date"] != "2026-12-16" {
+		t.Fatalf("range = %v..%v", p["from_date"], p["to_date"])
+	}
+	days, _ := p["days"].([]any)
+	if len(days) != 3 {
+		t.Fatalf("days = %v", days)
+	}
+	first := obj(days[0])
+	if first["date"] != "2026-11-16" || obj(days[1])["date"] != "2026-11-17" || obj(days[2])["date"] != "2026-11-18" {
+		t.Fatalf("days not sorted ascending: %v", days)
+	}
+	assertJSONEqual(t, mustJSON(t, first), `{
+		"date":"2026-11-16",
+		"rri_ms":1156,
+		"rri_28d_avg_ms":1109.5,
+		"rmssd_ms":56,
+		"rmssd_28d_avg_ms":55.9,
+		"respiration_interval_ms":4339,
+		"respiration_interval_28d_avg_ms":4388.5,
+		"recovery_indicator":5,
+		"recovery_status":"good",
+		"ans_status":3.96572,
+		"ans_rate":4,
+		"ans_charge_status":"above_usual",
+		"sleep_status":"above_usual"}`)
+	second := obj(days[1])
+	if second["rri_ms"] != 1101.0 || second["ans_status"] != -1.21554 || second["ans_rate"] != 3.0 {
+		t.Fatalf("second day = %v", second)
+	}
+	if second["recovery_status"] != "ok" || second["ans_charge_status"] != "usual" || second["sleep_status"] != nil {
+		t.Fatalf("second day statuses = %v", second)
+	}
+	nullDay := obj(days[2])
+	for _, field := range []string{
+		"rri_ms", "rri_28d_avg_ms", "rmssd_ms", "rmssd_28d_avg_ms",
+		"respiration_interval_ms", "respiration_interval_28d_avg_ms",
+		"recovery_indicator", "recovery_status", "ans_status", "ans_rate",
+		"ans_charge_status", "sleep_status",
+	} {
+		v, ok := nullDay[field]
+		if !ok || v != nil {
+			t.Fatalf("null day %s = %v (present %v), want JSON null", field, v, ok)
+		}
+	}
+	text := resultText(res)
+	if !strings.Contains(text, "2026-11-16") || !strings.Contains(text, "1156") {
+		t.Fatalf("text = %q", text)
+	}
+	if !strings.Contains(text, "recovery indicator 5 (good)") ||
+		!strings.Contains(text, "ANS status 3.96572 (above usual)") ||
+		!strings.Contains(text, "sleep status above usual") {
+		t.Fatalf("text statuses = %q", text)
+	}
+}
+
+func TestGetNightlyRecharge_EmptyAndValidation(t *testing.T) {
+	ff := newFakeFlow(t)
+	ff.on("GET", "/api/nightly-recovery/2026-11-15/2026-12-16", 200, "application/json", "[]")
+	res := callTool(t, GetNightlyRechargeHandler(ff.client()), map[string]any{
+		"from_date": "2026-11-16", "to_date": "2026-12-16",
+	})
+	if res.IsError || !strings.Contains(resultText(res), "No nightly recovery recorded") {
+		t.Fatalf("result = %v %q", res.IsError, resultText(res))
+	}
+	// No recharge days: the sleep report is not read at all.
+	if reqs := ff.requests(); len(reqs) != 1 || reqs[0].Path != "/api/nightly-recovery/2026-11-15/2026-12-16" {
+		t.Fatalf("requests = %+v, want only the nightly recovery request", reqs)
+	}
+	runValidationCases(t, GetNightlyRechargeHandler, []validationCase{
+		{"reversed", map[string]any{"from_date": "2026-12-16", "to_date": "2026-11-16"}, "is after to_date"},
+		{"too long", map[string]any{"from_date": "2025-01-01", "to_date": "2026-12-16"}, "at most 365"},
+	})
+}
+
+// A sleep-report error fails the whole call: sleep_status is never silently
+// nulled over a broken read.
+func TestGetNightlyRecharge_SleepReportErrorFailsCall(t *testing.T) {
+	ff := newFakeFlow(t)
+	ff.on("GET", "/api/nightly-recovery/2026-11-15/2026-12-16", 200, "application/json", "["+nightlyRechargeNull+"]")
+	ff.on("GET", "/api/sleep/report", 500, "text/plain", "sleep report boom")
+	res := callTool(t, GetNightlyRechargeHandler(ff.client()), map[string]any{
+		"from_date": "2026-11-16", "to_date": "2026-12-16",
+	})
+	if !res.IsError || !strings.Contains(resultText(res), "sleep report") {
+		t.Fatalf("result = %v %q", res.IsError, resultText(res))
+	}
+}
+
 func mustJSON(t *testing.T, v any) string {
 	t.Helper()
 	b, err := json.Marshal(v)

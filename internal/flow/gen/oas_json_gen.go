@@ -6395,6 +6395,56 @@ func (s *GetFeaturesAvailableOKItem) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes GetNightlyRecoveryOKApplicationJSON as json.
+func (s GetNightlyRecoveryOKApplicationJSON) Encode(e *jx.Encoder) {
+	unwrapped := []NightlyRecoveryDay(s)
+
+	e.ArrStart()
+	for _, elem := range unwrapped {
+		elem.Encode(e)
+	}
+	e.ArrEnd()
+}
+
+// Decode decodes GetNightlyRecoveryOKApplicationJSON from json.
+func (s *GetNightlyRecoveryOKApplicationJSON) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode GetNightlyRecoveryOKApplicationJSON to nil")
+	}
+	var unwrapped []NightlyRecoveryDay
+	if err := func() error {
+		unwrapped = make([]NightlyRecoveryDay, 0)
+		if err := d.Arr(func(d *jx.Decoder) error {
+			var elem NightlyRecoveryDay
+			if err := elem.Decode(d); err != nil {
+				return err
+			}
+			unwrapped = append(unwrapped, elem)
+			return nil
+		}); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = GetNightlyRecoveryOKApplicationJSON(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s GetNightlyRecoveryOKApplicationJSON) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *GetNightlyRecoveryOKApplicationJSON) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode implements json.Marshaler.
 func (s *GetProgressViewSummaryReq) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -8192,6 +8242,256 @@ func (s LocalizationInfoTimeFormatSeparator) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *LocalizationInfoTimeFormatSeparator) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *NightlyRecoveryDay) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *NightlyRecoveryDay) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("date")
+		json.EncodeDate(e, s.Date)
+	}
+	{
+		if s.Rri.Set {
+			e.FieldStart("rri")
+			s.Rri.Encode(e)
+		}
+	}
+	{
+		if s.Rri28dayAverage.Set {
+			e.FieldStart("rri28dayAverage")
+			s.Rri28dayAverage.Encode(e)
+		}
+	}
+	{
+		if s.Rmssd.Set {
+			e.FieldStart("rmssd")
+			s.Rmssd.Encode(e)
+		}
+	}
+	{
+		if s.Rmssd28dayAverage.Set {
+			e.FieldStart("rmssd28dayAverage")
+			s.Rmssd28dayAverage.Encode(e)
+		}
+	}
+	{
+		if s.RespirationInterval.Set {
+			e.FieldStart("respirationInterval")
+			s.RespirationInterval.Encode(e)
+		}
+	}
+	{
+		if s.RespirationInterval28dayAverage.Set {
+			e.FieldStart("respirationInterval28dayAverage")
+			s.RespirationInterval28dayAverage.Encode(e)
+		}
+	}
+	{
+		if s.RecoveryIndicator.Set {
+			e.FieldStart("recoveryIndicator")
+			s.RecoveryIndicator.Encode(e)
+		}
+	}
+	{
+		if s.AnsStatus.Set {
+			e.FieldStart("ansStatus")
+			s.AnsStatus.Encode(e)
+		}
+	}
+	{
+		if s.AnsRate.Set {
+			e.FieldStart("ansRate")
+			s.AnsRate.Encode(e)
+		}
+	}
+}
+
+var jsonFieldsNameOfNightlyRecoveryDay = [10]string{
+	0: "date",
+	1: "rri",
+	2: "rri28dayAverage",
+	3: "rmssd",
+	4: "rmssd28dayAverage",
+	5: "respirationInterval",
+	6: "respirationInterval28dayAverage",
+	7: "recoveryIndicator",
+	8: "ansStatus",
+	9: "ansRate",
+}
+
+// Decode decodes NightlyRecoveryDay from json.
+func (s *NightlyRecoveryDay) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode NightlyRecoveryDay to nil")
+	}
+	var requiredBitSet [2]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "date":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := json.DecodeDate(d)
+				s.Date = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"date\"")
+			}
+		case "rri":
+			if err := func() error {
+				s.Rri.Reset()
+				if err := s.Rri.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"rri\"")
+			}
+		case "rri28dayAverage":
+			if err := func() error {
+				s.Rri28dayAverage.Reset()
+				if err := s.Rri28dayAverage.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"rri28dayAverage\"")
+			}
+		case "rmssd":
+			if err := func() error {
+				s.Rmssd.Reset()
+				if err := s.Rmssd.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"rmssd\"")
+			}
+		case "rmssd28dayAverage":
+			if err := func() error {
+				s.Rmssd28dayAverage.Reset()
+				if err := s.Rmssd28dayAverage.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"rmssd28dayAverage\"")
+			}
+		case "respirationInterval":
+			if err := func() error {
+				s.RespirationInterval.Reset()
+				if err := s.RespirationInterval.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"respirationInterval\"")
+			}
+		case "respirationInterval28dayAverage":
+			if err := func() error {
+				s.RespirationInterval28dayAverage.Reset()
+				if err := s.RespirationInterval28dayAverage.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"respirationInterval28dayAverage\"")
+			}
+		case "recoveryIndicator":
+			if err := func() error {
+				s.RecoveryIndicator.Reset()
+				if err := s.RecoveryIndicator.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"recoveryIndicator\"")
+			}
+		case "ansStatus":
+			if err := func() error {
+				s.AnsStatus.Reset()
+				if err := s.AnsStatus.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ansStatus\"")
+			}
+		case "ansRate":
+			if err := func() error {
+				s.AnsRate.Reset()
+				if err := s.AnsRate.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"ansRate\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode NightlyRecoveryDay")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [2]uint8{
+		0b00000001,
+		0b00000000,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfNightlyRecoveryDay) {
+					name = jsonFieldsNameOfNightlyRecoveryDay[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *NightlyRecoveryDay) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *NightlyRecoveryDay) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

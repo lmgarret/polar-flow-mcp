@@ -59,6 +59,7 @@ var operationRolesSessionCookie = map[string][]string{
 	GetFavoriteOperation:                []string{},
 	GetFavoriteExerciseTargetOperation:  []string{},
 	GetFeaturesAvailableOperation:       []string{},
+	GetNightlyRecoveryOperation:         []string{},
 	GetProgressViewSummaryOperation:     []string{},
 	GetSleepReportOperation:             []string{},
 	GetSportProfileOperation:            []string{},

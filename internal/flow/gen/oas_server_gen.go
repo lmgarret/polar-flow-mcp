@@ -342,6 +342,16 @@ type Handler interface {
 	//
 	// GET /api/features-available
 	GetFeaturesAvailable(ctx context.Context, params GetFeaturesAvailableParams) (GetFeaturesAvailableRes, error)
+	// GetNightlyRecovery implements getNightlyRecovery operation.
+	//
+	// Returns one `NightlyRecoveryDay` per recorded night in the inclusive date range `[from, to]`, oldest
+	// first. Captured live 2026-12-16 with the 30-day request
+	// `GET /api/nightly-recovery/2026-11-16/2026-12-16`. `rri` and `rmssd` (and their `28dayAverage`
+	// companions) are in milliseconds; `respirationInterval` and its `28dayAverage` are in milliseconds.
+	// Numeric fields are nullable. Requires `X-Requested-With: XMLHttpRequest`.
+	//
+	// GET /api/nightly-recovery/{from}/{to}
+	GetNightlyRecovery(ctx context.Context, params GetNightlyRecoveryParams) (GetNightlyRecoveryRes, error)
 	// GetProgressViewSummary implements getProgressViewSummary operation.
 	//
 	// Returns aggregated training totals (sessions, distance, duration, calories, ascent/descent, zone

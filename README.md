@@ -191,6 +191,7 @@ The server reads `/.env` on startup via `godotenv` — credentials are in memory
 | `get_progress_summary` | Aggregated training totals over a range |
 | `get_daily_activity` | 24/7 activity per day: steps, active time, calories, intensity bands, day/night HR; intraday curves for one day |
 | `get_sleep` | Recorded nights: sleep times, duration, Sleep Score, continuity, stages and hypnogram |
+| `get_nightly_recharge` | Nightly Recharge per night from `/api/nightly-recovery/{from}/{to}`: R-R interval, RMSSD and respiration interval with 28-day averages (ms), recovery indicator, ANS status/rate, plus the Flow-UI status verdicts `recovery_status`, `ans_charge_status` and `sleep_status` (from an extra sleep-report read); default last 14 days, ≤ 365 days; no MCP-app UI |
 | `create_training_session` | Log a manually-entered completed session (writes real data — coach must only call on explicit user request) |
 | `edit_training_session` | Edit a completed session: note, feeling (1–5), rpe (1–10), and — on manual sessions — name, sport, duration, distance, HR, kcal, speed |
 | `delete_training_session` | Delete a completed session by ID |
