@@ -86,3 +86,51 @@ func (c *Client) SleepNights(ctx context.Context, from, to time.Time) ([]gen.Sle
 		return nil, fmt.Errorf("flow: sleep report: unexpected response %T", res)
 	}
 }
+
+// NightlyRecoveryRangeMaxDays caps the nightly recovery request window, counted
+// as inclusive days.
+const NightlyRecoveryRangeMaxDays = 365
+
+// NightlyRecovery returns the nightly recovery records whose date lies in
+// [from, to], via GET /api/nightly-recovery/{from}/{to}. The inclusive range
+// must span at most 365 days (to at most 364 days after from).
+//
+// Live quirk (probed 2026-12-16): Flow treats the wire `from` as exclusive for
+// recent dates — from=to returns [] and [from, to] omits from, while older
+// dates include it — so the request is widened one day back to from-1 and the
+// records are filtered back to [from, to] here.
+func (c *Client) NightlyRecovery(ctx context.Context, from, to time.Time) ([]gen.NightlyRecoveryDay, error) {
+	if to.Before(from) {
+		return nil, fmt.Errorf("flow: nightly recovery: from is after to")
+	}
+	if to.Sub(from) > (NightlyRecoveryRangeMaxDays-1)*24*time.Hour {
+		return nil, fmt.Errorf("flow: nightly recovery: range exceeds %d days", NightlyRecoveryRangeMaxDays)
+	}
+	wireFrom := from.AddDate(0, 0, -1)
+	res, err := c.API.GetNightlyRecovery(ctx, gen.GetNightlyRecoveryParams{
+		From:           wireFrom,
+		To:             to,
+		XRequestedWith: gen.XRequestedWithXMLHttpRequest,
+	})
+	if err != nil {
+		return nil, wrapFlowError("nightly recovery", err)
+	}
+	switch v := res.(type) {
+	case *gen.GetNightlyRecoveryOKApplicationJSON:
+		var out []gen.NightlyRecoveryDay
+		for _, d := range *v {
+			if d.Date.Before(from) || d.Date.After(to) {
+				continue
+			}
+			out = append(out, d)
+		}
+		return out, nil
+	case *gen.GetNightlyRecoveryBadRequest:
+		return nil, fmt.Errorf("flow: nightly recovery: range %s…%s rejected",
+			wireFrom.Format(time.DateOnly), to.Format(time.DateOnly))
+	case *gen.GetNightlyRecoveryUnauthorized:
+		return nil, ErrLoginFailed
+	default:
+		return nil, fmt.Errorf("flow: nightly recovery: unexpected response %T", res)
+	}
+}

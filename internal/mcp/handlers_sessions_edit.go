@@ -88,6 +88,7 @@ func DeleteTrainingSessionHandler(fc *flow.Client) toolHandler {
 type sessionEdit struct {
 	name, note         *string
 	feeling            *string // wire value
+	rpe                *int
 	sportID            *int
 	durationS          *int
 	distanceM          *float64
@@ -101,7 +102,7 @@ func (e sessionEdit) onlyNoteFeeling() bool {
 }
 
 func (e sessionEdit) empty() bool {
-	return e.onlyNoteFeeling() && e.note == nil && e.feeling == nil
+	return e.onlyNoteFeeling() && e.note == nil && e.feeling == nil && e.rpe == nil
 }
 
 // parseSessionEdit validates every edit argument against the ranges Flow
@@ -125,6 +126,12 @@ func parseSessionEdit(req mcpgo.CallToolRequest) (sessionEdit, error) {
 	} else if ok {
 		wire, _ := convert.FeelingToWire(int(v))
 		e.feeling = &wire
+	}
+	if v, ok, err := intArgRange(req, "rpe", 1, 10, "(1 = very, very easy, 10 = maximal)"); err != nil {
+		return e, err
+	} else if ok {
+		n := int(v)
+		e.rpe = &n
 	}
 	if v, ok, err := intArgRange(req, "sport_id", 1, 100000, ""); err != nil {
 		return e, err
@@ -166,8 +173,12 @@ func parseSessionEdit(req mcpgo.CallToolRequest) (sessionEdit, error) {
 	} else if ok {
 		e.speedKmh = &v
 	}
+	if e.rpe != nil && !e.onlyNoteFeeling() {
+		return e, errors.New("rpe can only be set alone or with note or feeling, not together with name, sport_id, " +
+			"duration_s, distance_m, hr_avg, hr_max, kcal, or speed_kmh")
+	}
 	if e.empty() {
-		return e, errors.New("nothing to change: pass at least one of name, note, feeling, sport_id, " +
+		return e, errors.New("nothing to change: pass at least one of name, note, feeling, rpe, sport_id, " +
 			"duration_s, distance_m, hr_avg, hr_max, kcal, speed_kmh")
 	}
 	return e, nil
@@ -216,7 +227,7 @@ func (e sessionEdit) applyTo(body *gen.TrainingSessionEdit) error {
 
 // EditTrainingSessionHandler edits a completed session.
 //
-// Note/feeling-only edits go through the partial updateTrainingData endpoint,
+// Note/feeling/rpe-only edits go through the partial updateTrainingData endpoint,
 // which is safe on any session. Everything else goes through the full edit
 // form endpoint, which is only used on single-exercise manual sessions: the
 // handler reads the live values, overlays the requested changes and sends
@@ -248,6 +259,9 @@ func EditTrainingSessionHandler(fc *flow.Client) toolHandler {
 			}
 			if edit.feeling != nil {
 				body.Feeling.SetTo(*edit.feeling)
+			}
+			if edit.rpe != nil {
+				body.Rpe.SetTo(*edit.rpe)
 			}
 			if err := fc.UpdateTrainingSessionData(ctx, id, body); err != nil {
 				return sessionErrorResult(err, id), nil

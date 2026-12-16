@@ -3,10 +3,10 @@ name: polar-flow
 description: >-
   Drives the polar-flow-mcp server to read and write a Polar Flow training
   diary: planned workouts (training targets), completed sessions, heart-rate /
-  pace / power zones, favorites (workout templates), GPS routes, 24/7 activity
-  and sleep. Use when a task touches Polar Flow or calls a polar-flow-mcp
-  tool, or when the user asks to schedule, template, log, edit or review
-  workouts there. Covers tool mechanics and safe write practices, not
+  pace / power zones, favorites (workout templates), GPS routes, 24/7 activity,
+  sleep and nightly recovery. Use when a task touches Polar Flow or calls a
+  polar-flow-mcp tool, or when the user asks to schedule, template, log, edit
+  or review workouts there. Covers tool mechanics and safe write practices, not
   coaching methodology.
 ---
 
@@ -31,6 +31,7 @@ tools are available, the server isn't connected: say so and stop.
 | What was done | `list_training_sessions` → `get_training_session_summary`; `get_training_session_details` for zones, interval reps (pace / HR per rep) and laps; `get_training_session_samples` for the HR / pace curve inside one rep or window; `get_training_session_track` for where the session went (GPS) |
 | Weekly totals / longer trends | `get_calendar_week_summary` (≤ 45 days) / `get_progress_summary` |
 | Steps, daily HR / sleep | `get_daily_activity` / `get_sleep` |
+| Nightly recovery / recharge (ANS, HRV, recovery status) | `get_nightly_recharge` |
 | What zone N means, or which zone a pace / wattage / bpm falls in | `get_training_zones(sport_id)` |
 | A sport's id | `list_sports` (don't guess beyond the common ids in the tool docs) |
 | Plan a one-off workout on a date | `create_training_target` |

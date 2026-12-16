@@ -2,6 +2,7 @@ package convert
 
 import (
 	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -41,6 +42,9 @@ type SleepNight struct {
 	WokeUp          string         `json:"woke_up"`
 	SleepS          int            `json:"sleep_s"`
 	Score           *float64       `json:"score"`
+	Score28dAvg     *int           `json:"score_28d_avg"`
+	Score28dDiff    *float64       `json:"score_28d_diff"`
+	SleepStatus     *string        `json:"sleep_status"`
 	ContinuityIndex *float64       `json:"continuity_index"`
 	ContinuityClass *int           `json:"continuity_class"`
 	Cycles          *int           `json:"sleep_cycles"`
@@ -101,6 +105,81 @@ func FromWireSleepNight(n gen.SleepNight) (SleepNight, bool) {
 		out.Stages = &stages
 	}
 	return out, true
+}
+
+// sleepStatus classifies the difference between a night's raw Sleep Score and
+// its 28-day rolling average with the Flow web UI's exact thresholds.
+func sleepStatus(diff float64) string {
+	switch {
+	case diff <= -10:
+		return "much_below_usual"
+	case diff < -3.33:
+		return "below_usual"
+	case diff < 3.33:
+		return "usual"
+	case diff <= 10:
+		return "above_usual"
+	default:
+		return "much_above_usual"
+	}
+}
+
+// FromWireSleepNights converts a whole sleep report: each parseable night
+// becomes a SleepNight (unparseable ones are skipped), the nights are sorted
+// ascending by date, and each gets the 28-day baseline, score difference and
+// Sleep status the Flow web UI computes from the raw scores — never the
+// display-rounded Score. The baseline is the Math.round'd average of the raw
+// scores of the scored nights (score > 0) in [night-27 days, night] inclusive;
+// it is set whenever that window holds a scored night, while the difference
+// and status are only set on a scored night itself.
+func FromWireSleepNights(wire []gen.SleepNight) []SleepNight {
+	nights := make([]SleepNight, 0, len(wire))
+	raw := make(map[string]float64, len(wire))
+	for _, n := range wire {
+		if v, ok := n.SleepScore.Get(); ok && v > 0 {
+			raw[n.Date.Format(ISODate)] = v
+		}
+		if night, ok := FromWireSleepNight(n); ok {
+			nights = append(nights, night)
+		}
+	}
+	sort.Slice(nights, func(i, j int) bool { return nights[i].Date < nights[j].Date })
+	// Two pointers over the sorted nights: the 27-day window only moves
+	// forward, so evicted nights leave the running sum.
+	var lo, scored int
+	var sum float64
+	for i := range nights {
+		cutoff := ""
+		if d, err := ParseISODate(nights[i].Date); err == nil {
+			cutoff = d.AddDate(0, 0, -27).Format(ISODate)
+		}
+		for lo < i && nights[lo].Date < cutoff {
+			if v, ok := raw[nights[lo].Date]; ok {
+				sum -= v
+				scored--
+			}
+			lo++
+		}
+		v, isScored := raw[nights[i].Date]
+		if isScored {
+			sum += v
+			scored++
+		}
+		if scored == 0 {
+			continue
+		}
+		avg := int(math.Round(sum / float64(scored)))
+		nights[i].Score28dAvg = &avg
+		if !isScored {
+			continue
+		}
+		diff := v - float64(avg)
+		round2 := math.Round(diff*100) / 100
+		status := sleepStatus(diff)
+		nights[i].Score28dDiff = &round2
+		nights[i].SleepStatus = &status
+	}
+	return nights
 }
 
 // sleepScalars copies the per-night scores; a zero Sleep Score is "no score".

@@ -111,12 +111,64 @@ func registerProfileAndActivityTools(s *server.MCPServer, fc *flow.Client) {
 				"Stages), and a hypnogram (segments in seconds after falling asleep; stage is wake, light, "+
 				"deep, rem or unknown — or sleep on nights without stages). Also returns averages over "+
 				"the range. Empty when no sleep-tracking device is synced.\n\n"+
-				"Range ≤ 365 days; default: the last 14 nights. Example: {\"from_date\": \"2026-09-01\", "+
-				"\"to_date\": \"2026-09-30\"}.",
+				"Three Sleep charge verdicts, computed like the Flow web UI (the API returns none): "+
+				"score_28d_avg — the rolling 28-day average of the RAW Sleep Scores of the scored nights "+
+				"(score > 0) in [night − 27 days, night], rounded to an integer; score_28d_diff — the "+
+				"night's raw score minus that baseline, rounded to 2 decimals; sleep_status — the diff "+
+				"classified <= -10 much_below_usual, < -3.33 below_usual, < 3.33 usual, <= 10 "+
+				"above_usual, otherwise much_above_usual. The classification uses the raw score, never "+
+				"the display-rounded score. Null rules: a night without a score gets no diff/status "+
+				"(score_28d_avg can still be set from other scored nights in its window), and all three "+
+				"stay null when the window holds no scored night.\n\n"+
+				"To compute the baseline the tool automatically reads 27 days of history before "+
+				"from_date (one extra read; ranges near the 365-day cap fetch history and requested "+
+				"range as two reads); averages cover only the requested range.\n\n"+
+				"Range ≤ 365 days; default: the last 14 nights. Example: {\"from_date\": \"2026-12-16\", "+
+				"\"to_date\": \"2026-12-16\"} returns the captured night as {\"date\":\"2026-12-16\","+
+				"\"fell_asleep\":\"2026-12-15T23:10:00\",\"woke_up\":\"2026-12-16T06:55:00\","+
+				"\"sleep_s\":27900,\"score\":78.5,\"score_28d_avg\":71,\"score_28d_diff\":7.46,"+
+				"\"sleep_status\":\"above_usual\", ...} (other fields elided).",
 		),
 		mcpgo.WithString("from_date",
 			mcpgo.Description("First wake-up date, ISO 8601 YYYY-MM-DD (default: today - 13 days).")),
 		mcpgo.WithString("to_date",
 			mcpgo.Description("Last wake-up date, ISO 8601 YYYY-MM-DD (default: today). At most 365 days after from_date.")),
 	), withLogging("get_sleep", GetSleepHandler(fc)))
+
+	s.AddTool(mcpgo.NewTool("get_nightly_recharge",
+		mcpgo.WithDescription(
+			"Nightly Recharge records from a Polar device (Flow's nightly recovery view), one per "+
+				"recorded night: mean R-R interval (rri_ms), RMSSD heart-rate variability (rmssd_ms) "+
+				"and mean respiration interval (respiration_interval_ms), each with its 28-day average "+
+				"(rri_28d_avg_ms, rmssd_28d_avg_ms, respiration_interval_28d_avg_ms), all in "+
+				"milliseconds; the Nightly Recovery Indicator (recovery_indicator), ANS rate "+
+				"(ans_rate) and ANS status (ans_status). Any metric Flow has not recorded is JSON null. "+
+				"Days are sorted ascending by date. Empty when no nightly-recovery-capable device is "+
+				"synced.\n\n"+
+				"Three status verdicts, computed like the Flow web UI (the API returns none): "+
+				"recovery_status — the recovery indicator 1..6 as very_poor, poor, compromised, ok, "+
+				"good or very_good, null when the indicator is missing or outside 1..6; "+
+				"ans_charge_status — from ans_status: < -6 much_below_usual, < -2 below_usual, "+
+				"< 2 usual, < 6 above_usual, otherwise much_above_usual, null when ans_status is "+
+				"null; sleep_status — the night's raw Sleep Score minus its rolling 28-day average, "+
+				"classified <= -10 much_below_usual, < -3.33 below_usual, < 3.33 usual, <= 10 "+
+				"above_usual, otherwise much_above_usual. sleep_status comes from an extra "+
+				"sleep/report read (27 days of history before from_date for the baseline) and is "+
+				"null when no scored sleep night matches the date.\n\n"+
+				"Range ≤ 365 days; default: the last 14 days. Requests go to "+
+				"/api/nightly-recovery/{from}/{to} with X-Requested-With: XMLHttpRequest.\n\n"+
+				"Example: {\"from_date\": \"2026-12-16\", \"to_date\": \"2026-12-16\"} returns "+
+				"{\"type\":\"nightly_recharge\",\"from_date\":\"2026-12-16\",\"to_date\":\"2026-12-16\","+
+				"\"days\":[{\"date\":\"2026-12-16\",\"rri_ms\":1108,\"rri_28d_avg_ms\":1115,"+
+				"\"rmssd_ms\":49,\"rmssd_28d_avg_ms\":53.7,\"respiration_interval_ms\":4401,"+
+				"\"respiration_interval_28d_avg_ms\":4430.7,\"recovery_indicator\":3,"+
+				"\"recovery_status\":\"compromised\",\"ans_status\":-5.56885,\"ans_rate\":2,"+
+				"\"ans_charge_status\":\"below_usual\",\"sleep_status\":\"above_usual\"}]}.",
+		),
+		mcpgo.WithString("from_date",
+			mcpgo.Description("First night's date, ISO 8601 YYYY-MM-DD (default: today - 13 days).")),
+		mcpgo.WithString("to_date",
+			mcpgo.Description("Last night's date, ISO 8601 YYYY-MM-DD (default: today). "+
+				"At most 364 days after from_date (365 days inclusive).")),
+	), withLogging("get_nightly_recharge", GetNightlyRechargeHandler(fc)))
 }

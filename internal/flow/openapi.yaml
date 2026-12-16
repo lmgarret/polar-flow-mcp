@@ -2920,6 +2920,72 @@ paths:
             page.
 
             '
+  /api/nightly-recovery/{from}/{to}:
+    get:
+      summary: Nightly recovery records over a date range
+      description: 'Returns one `NightlyRecoveryDay` per recorded night in the inclusive
+        date range `[from, to]`. Live quirk (probed 2026-12-16): `to` is always
+        inclusive, but for recent dates Flow treats `from` as exclusive — `from=to`
+        returns `[]` and `[from, to]` omits `from`, while older dates include it.
+        `NightlyRecovery` compensates by requesting `from-1` and filtering the
+        records back to `[from, to]`. The 30-day request `GET
+        /api/nightly-recovery/2026-11-16/2026-12-16` was captured live
+        (2026-12-16); the list was ascending in that capture. Ordering across
+        other ranges is unprobed; the MCP handler sorts by date client-side.
+
+        `rri` and `rmssd` (and their `28dayAverage` companions) are in milliseconds;
+        `respirationInterval` and its `28dayAverage` are in milliseconds. Numeric
+        fields are nullable. Requests carry `X-Requested-With: XMLHttpRequest`;
+        the capture proves the header was sent on GET.
+
+        '
+      operationId: getNightlyRecovery
+      tags:
+      - activity
+      parameters:
+      - name: from
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Start date (`YYYY-MM-DD`). For recent dates Flow treats it as
+          exclusive; the MCP client requests `from-1` and filters the result back
+          to `[from, to]` (see operation description).
+        example: '2026-11-16'
+      - name: to
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Inclusive end date (`YYYY-MM-DD`).
+        example: '2026-12-16'
+      - $ref: '#/components/parameters/XRequestedWith'
+      responses:
+        '200':
+          description: Array of nightly recovery records, `[]` when none match.
+            Probed 2026-12-16 — even windows over 365 days answer 200, so the
+            365-day cap is a client-side MCP choice.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NightlyRecoveryDay'
+              example: []
+        '400':
+          description: 'Range rejected. Only the single 30-day request above was
+            captured; range limits beyond it (whether reversed or over-long ranges
+            return 400) and the error body are unprobed.
+
+            '
+        '401':
+          description: 'Missing or invalid `FLOW_SESSION` cookie. The status when
+            `X-Requested-With: XMLHttpRequest` is missing was not probed on this
+            endpoint (the shared parameter doc says 403).
+
+            '
   /api/sleep/report:
     get:
       summary: Sleep nights report
@@ -7930,11 +7996,9 @@ components:
       type: object
       description: 'Request body for `PUT /api/training/analysis/updateTrainingData/{id}` —
 
-        the session page''s inline note/feeling box. A true partial update: only
-
-        `note` and `feeling` are read, every other key is silently ignored.
-
-        Captured 2026-09-28.
+        the session page''s inline note/feeling box. A true partial update:
+        `note`, `feeling` and `rpe` are read, every other key is silently
+        ignored. Captured 2026-09-28; `rpe` probed live 2026-12-14.
 
         '
       properties:
@@ -7961,8 +8025,20 @@ components:
             '
           example: '0.19'
           nullable: true
+        rpe:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: 'User RPE (Rate of Perceived Exertion) as an integer 1–10.
+            Omitted/null → unchanged. `null` answered 200 probed live
+            2026-12-14 but its stored effect was not verified — do not rely on
+            clearing RPE via null.
+            '
+          example: 7
+          nullable: true
       example:
         note: inline note edit
+        rpe: 7
     TargetFromFavoriteRequest:
       type: object
       description: 'Request body for `POST /training/target/createTargetFromFavourite` —
@@ -8092,6 +8168,65 @@ components:
         duration: '600000'
         kiloCalories: null
         url: /target/1461116717
+    NightlyRecoveryDay:
+      type: object
+      description: 'One night of Polar Nightly Recharge data. Numeric fields are nullable
+        when the device did not record them.
+
+        '
+      required:
+      - date
+      properties:
+        date:
+          type: string
+          format: date
+          description: Calendar date (`YYYY-MM-DD`).
+          example: '2026-11-16'
+        rri:
+          type: number
+          nullable: true
+          description: Mean R-R interval in **milliseconds**.
+          example: 1156
+        rri28dayAverage:
+          type: number
+          nullable: true
+          description: 28-day average R-R interval in **milliseconds**.
+          example: 1109.5
+        rmssd:
+          type: number
+          nullable: true
+          description: RMSSD heart-rate variability in **milliseconds**.
+          example: 56
+        rmssd28dayAverage:
+          type: number
+          nullable: true
+          description: 28-day average RMSSD in **milliseconds**.
+          example: 55.9
+        respirationInterval:
+          type: number
+          nullable: true
+          description: Mean respiration interval in **milliseconds**.
+          example: 4339
+        respirationInterval28dayAverage:
+          type: number
+          nullable: true
+          description: 28-day average respiration interval in **milliseconds**.
+          example: 4388.5
+        recoveryIndicator:
+          type: integer
+          nullable: true
+          description: Nightly Recovery Indicator score.
+          example: 5
+        ansStatus:
+          type: number
+          nullable: true
+          description: Autonomic nervous system status value.
+          example: 3.96572
+        ansRate:
+          type: integer
+          nullable: true
+          description: Autonomic nervous system rate.
+          example: 4
     SleepNight:
       type: object
       description: 'A single recorded night of sleep on a Polar device with `Sleep Plus Stages`

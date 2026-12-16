@@ -88,7 +88,7 @@ and silent refresh.
 
 | Tool | Description |
 |------|-------------|
-| `get_user_info` | Identity + country + profile basics |
+| `get_user_info` | Identity + country + profile basics + physical HR thresholds (aerobic/anaerobic bpm; null stored thresholds fall back to rounded 75%/90% of HRmax, null if HRmax unset/non-positive) |
 | `list_sports` | Full Polar sport-id → name catalogue (the `sport_id` values for targets/sessions) |
 | `get_training_zones` | HR / speed / power zones of a sport (bpm, km/h + pace, W): the stored sport profile, else Polar's defaults computed via the non-persisting `recalculate` endpoint |
 | `create_sport_profile` | Create a sport's profile with default zones (`POST /api/sports/profiles/create/{sportId}`; idempotent — 200 + stored profile when it exists) |
@@ -108,7 +108,8 @@ and silent refresh.
 | `get_training_session_track` | A session's GPS fixes (`samples[id].COORDINATE`) with their offset from the exercise start and WGS84 position; down-sampled like `get_route`, distance by `convert.HaversineM` |
 | `get_progress_summary` | Aggregated training totals over a range |
 | `get_daily_activity` | 24/7 activity per day (`activity-timeline/loadFour`, 4 days per call, ≤ 31 days); minutes → seconds; zero days = no data; intraday curves on single-day calls |
-| `get_sleep` | Recorded nights (`sleep-api.flow.polar.com/api/sleep/report`; window widened to Flow's 30-day minimum and filtered); stages/hypnogram derived like the web UI |
+| `get_sleep` | Recorded nights (`sleep-api.flow.polar.com/api/sleep/report`; fetched with 27 days of extra history for the 28-day score baseline, Flow's 30-day minimum widened and filtered); stages/hypnogram derived like the web UI; `score_28d_avg` / `score_28d_diff` / `sleep_status` computed client-side like the web UI (raw Sleep Score minus its rolling 28-day average) |
+| `get_nightly_recharge` | Nightly Recharge per night (`GET /api/nightly-recovery/{from}/{to}` with `X-Requested-With: XMLHttpRequest`): R-R interval, RMSSD and respiration interval with 28-day averages (milliseconds), recovery indicator, ANS status/rate; client-side verdicts like the Flow web UI — `recovery_status` (indicator 1..6 → `very_poor`…`very_good`), `ans_charge_status` (`ansStatus` thresholds) and `sleep_status` (raw Sleep Score minus its 28-day rolling average, from an extra sleep-report read 27 days back, null without a scored night); absent metrics null; days sorted ascending; default last 14 days, at most 365 days inclusive; registered with `s.AddTool`, no MCP-app UI |
 | `create_training_session` | Log a manually-entered completed session — writes real data; coach must only call on explicit user request; confirms with the user first where the host supports elicitation |
 | `edit_training_session` | Edit a completed session — note/feeling via the partial endpoint (any session); name/sport/duration/distance/HR/kcal/speed via the full form (manual single-exercise sessions only) |
 | `delete_training_session` | Delete a completed session — pre-checks existence (Flow's delete answers 200 for unknown ids), confirms where the host supports elicitation |

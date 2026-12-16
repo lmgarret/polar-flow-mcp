@@ -26,6 +26,7 @@ one canonical contract.
 | Sport | numeric `sport_id` (+ `sport_name` on output) | — |
 | Sport category | one of ~20 UI category keys (`run`, `cycle`, …, `generic`) | `sport_category` |
 | Session feeling | integer **1** (bad) – **5** (great); `null` when unset | `feeling` |
+| Session RPE | integer **1** – **10**; `null` when unset | `rpe` |
 | Coordinates | WGS84 degrees `lat` / `lon`, altitude in metres | `altitude_m` |
 | Absent value | omitted / JSON `null` — never `""`, `-1`, or `" "` | — |
 

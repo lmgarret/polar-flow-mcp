@@ -52,12 +52,27 @@ protecting anything.
 
 ## `get_user_info`
 
-Returns the identity of the linked Polar Flow account.
+Returns the identity of the linked Polar Flow account, plus its physical
+heart-rate thresholds. Read-only — there is no endpoint here to set them.
 
 **Arguments:** none.
 
-**Response:** JSON object with `id`, `email`, `first_name`, `last_name`,
-`country`.
+**Response:** a `user_info` payload with `id`, `email`, `first_name`,
+`last_name`, `country`, and a `thresholds` object. `thresholds.aerobic_bpm` and
+`thresholds.anaerobic_bpm` are bpm integers read from Polar Flow physical
+settings. Stored values win; if a stored threshold is `null` and
+`maximumHeartRate` is set (positive), it is estimated as rounded 75% of HRmax
+(aerobic) or rounded 90% of HRmax (anaerobic). When HRmax is also `null` or
+non-positive, the threshold stays a real JSON `null` (the keys are always
+present).
+
+```json
+{"type": "user_info", "data": {
+  "id": 11111111, "email": "user@example.com", "first_name": "Test",
+  "last_name": "User", "country": "FR",
+  "thresholds": {"aerobic_bpm": null, "anaerobic_bpm": null}
+}}
+```
 
 ## `list_sports`
 
@@ -470,8 +485,8 @@ averages, sport, etc.
 
 **Response:** canonical session object — `session_duration_s` (seconds, decoded
 from the wire's ISO-8601 `PTxxM`), `distance_m`, `hr_avg` / `hr_max` (bpm),
-`calories`, `start_time` (ISO 8601), `note`, and `feeling` (1 = bad … 5 = great,
-`null` when unset). See [Units & dates](/polar-flow-mcp/reference/units-and-dates/).
+`calories`, `start_time` (ISO 8601), `note`, `feeling` (1 = bad … 5 = great,
+`null` when unset), and `rpe` (integer **1–10**, `null` when never rated). See [Units & dates](/polar-flow-mcp/reference/units-and-dates/).
 
 ## `get_training_session_details`
 
@@ -577,7 +592,7 @@ render one). Polar's own export formats are not read by this tool.
 ## Activity and sleep
 
 24/7 data a Polar device syncs to Flow. On an account without such a device
-both tools return empty results rather than errors.
+these tools return empty results rather than errors.
 
 ### `get_daily_activity`
 
@@ -621,10 +636,72 @@ only tells asleep from awake. The first segment can start a little after 0
 (an awake stretch before falling asleep is cut off). `averages` summarizes the
 range.
 
+Three Sleep charge verdicts come with each night. Flow's API returns no status
+fields — the Flow web UI computes them client-side, and so does this tool:
+
+- `score_28d_avg` — the rolling 28-day average of the raw Sleep Scores of the
+  scored nights (score > 0) in `[night − 27 days, night]`, rounded to an
+  integer; `null` when the window holds no scored night.
+- `score_28d_diff` — the night's raw score minus that baseline, rounded to
+  2 decimals; `null` on nights without a score.
+- `sleep_status` — the diff classified `<= -10` `much_below_usual`,
+  `< -3.33` `below_usual`, `< 3.33` `usual`, `<= 10` `above_usual`, otherwise
+  `much_above_usual`; `null` on nights without a score.
+
+The classification uses the raw score, never the display-rounded `score`. A
+night without a score gets no diff/status, but keeps `score_28d_avg` when
+other scored nights sit in its window. To compute the baseline the tool reads
+27 days of history before `from_date` (one extra read; ranges near the
+365-day cap fetch history and requested range as two reads) — `averages`
+still covers only the requested range.
+
 Flow's sleep report only answers windows of 30–365 days, so shorter requests
 are widened and filtered. Its field meanings are taken from the Flow web UI's
 own code — the test account has no sleep-tracking device, so they are not yet
 confirmed against a populated capture.
+
+### `get_nightly_recharge`
+
+| Argument | Type | Default |
+|----------|------|---------|
+| `from_date` | `YYYY-MM-DD` | today − 13 days |
+| `to_date` | `YYYY-MM-DD` | today; at most 365 days inclusive (`to_date` at most 364 days after `from_date`) |
+
+One entry per recorded night, sorted ascending by `date`: `rri_ms` (mean R-R
+interval), `rri_28d_avg_ms`, `rmssd_ms` (RMSSD heart-rate variability),
+`rmssd_28d_avg_ms`, `respiration_interval_ms`,
+`respiration_interval_28d_avg_ms`, `recovery_indicator` (Nightly Recovery
+Indicator), `ans_status` and `ans_rate` (autonomic nervous system status and
+rate). Intervals are in milliseconds. Any metric Flow has not recorded is
+`null`. Empty when no nightly-recovery-capable device is synced.
+
+Three status verdicts come with each day. Flow's API returns no status fields
+— the Flow web UI computes them client-side, and so does this tool:
+
+- `recovery_status` — the recovery indicator 1..6 as `very_poor`, `poor`,
+  `compromised`, `ok`, `good` or `very_good`; `null` when the indicator is
+  missing or outside 1..6.
+- `ans_charge_status` — from `ans_status`: `< -6` `much_below_usual`,
+  `< -2` `below_usual`, `< 2` `usual`, `< 6` `above_usual`, otherwise
+  `much_above_usual`; `null` when `ans_status` is `null`.
+- `sleep_status` — the night's raw Sleep Score minus its rolling 28-day
+  average, classified `<= -10` `much_below_usual`, `< -3.33` `below_usual`,
+  `< 3.33` `usual`, `<= 10` `above_usual`, otherwise `much_above_usual`.
+
+`sleep_status` needs an extra read of the sleep report covering 27 days
+before `from_date` (the rolling baseline window) plus the requested range; it
+is `null` when no scored sleep night matches the date, and a sleep-report
+error fails the whole call. The read is skipped when there are no recharge
+days.
+
+Fetched from `GET /api/nightly-recovery/{from}/{to}` with
+`X-Requested-With: XMLHttpRequest`. Unlike `get_daily_activity` and `get_sleep`,
+this tool has no MCP-app UI: it returns a text summary plus the structured
+`{"type": "nightly_recharge", "from_date": …, "to_date": …, "days": […]}` payload.
+
+Flow treats the range start as exclusive for recent dates, so the client
+requests one day earlier and filters the records back to the requested
+`[from_date, to_date]` window — both endpoints stay inclusive for you.
 
 ## Favorites and routes
 
@@ -823,6 +900,7 @@ everything else keeps its current value. The date/time cannot be edited.
 | `name` | string | 1–100 characters |
 | `note` | string | ≤ 10 000 characters; `""` clears it |
 | `feeling` | integer | 1 (bad) – 5 (great) |
+| `rpe` | integer | 1 – 10 (rate of perceived exertion) |
 | `sport_id` | integer | must exist in `list_sports` |
 | `duration_s` | integer | 1 – 359999 seconds |
 | `distance_m` | number | 0 – 9 999 000 metres |
@@ -835,8 +913,10 @@ everything else keeps its current value. The date/time cannot be edited.
 {"session_id": 8429796771, "distance_m": 10200, "note": "Windy, legs heavy", "feeling": 3}
 ```
 
-- `note` and `feeling` alone go through Polar's partial note/feeling endpoint,
-  which is safe on any session.
+- `note`, `feeling` and `rpe` alone go through Polar's partial note/feeling
+  endpoint, which is safe on any session. `rpe` can be set alone or together with
+  `note`/`feeling`, not with `name`/`sport_id`/`duration_s`/`distance_m`/`hr_avg`/
+  `hr_max`/`kcal`/`speed_kmh` (that combination is rejected).
 - Any other field goes through the full edit form, which the tool only uses on
   single-exercise **manually entered** sessions (recorded sessions are refused:
   the web form re-synthesizes the heart-rate trace, which is unverified on
