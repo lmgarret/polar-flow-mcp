@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -77,18 +78,34 @@ func textPlainTargetError(op string, body io.Reader) error {
 // both create and update). See internal/flow/openapi.yaml TrainingTargetCreate.name.
 const nameContentFilterField = "trainingSessionTarget.name"
 
-// UserInfo is the trimmed-down identity payload returned by GetUserInfo.
+// Thresholds carries the account's physical heart-rate thresholds from Polar
+// Flow's physical settings, in bpm. Both keys are always emitted: a nil pointer
+// marshals to JSON null when the value is not set in Flow and cannot be derived
+// from a positive maximum heart rate. Each missing threshold falls back to
+// round(75% of HRmax) for aerobic and round(90% of HRmax) for anaerobic.
+type Thresholds struct {
+	AerobicBPM   *int `json:"aerobic_bpm"`
+	AnaerobicBPM *int `json:"anaerobic_bpm"`
+}
+
+// UserInfo is the trimmed-down identity payload returned by GetUserInfo, plus
+// the account's physical HR thresholds.
 type UserInfo struct {
-	ID        int64  `json:"id"`
-	Email     string `json:"email"`
-	FirstName string `json:"first_name,omitempty"`
-	LastName  string `json:"last_name,omitempty"`
-	Country   string `json:"country,omitempty"`
+	ID         int64      `json:"id"`
+	Email      string     `json:"email"`
+	FirstName  string     `json:"first_name,omitempty"`
+	LastName   string     `json:"last_name,omitempty"`
+	Country    string     `json:"country,omitempty"`
+	Thresholds Thresholds `json:"thresholds"`
 }
 
 // GetUserInfo wraps gen.GetCurrentUser and returns the identity fields most
-// callers care about. Unauthorized is treated as a refresh failure (the
-// transport should have already retried — surfacing here means refresh failed).
+// callers care about, together with the physical HR thresholds (aerobic and
+// anaerobic, bpm) from the account's physical settings. A null stored threshold
+// falls back to round(75% of HRmax) for aerobic and round(90% of HRmax) for
+// anaerobic when maximumHeartRate is present and positive; stored values win.
+// Unauthorized is treated as a refresh failure (the transport should have
+// already retried — surfacing here means refresh failed).
 func (c *Client) GetUserInfo(ctx context.Context) (*UserInfo, error) {
 	res, err := c.API.GetCurrentUser(ctx)
 	if err != nil {
@@ -109,6 +126,23 @@ func (c *Client) GetUserInfo(ctx context.Context) (*UserInfo, error) {
 		}
 		if c, ok := u.GetCountry().Get(); ok {
 			out.Country = c
+		}
+		pi := v.GetPhysicalInfo()
+		if a, ok := pi.GetAerobicThreshold().Get(); ok {
+			out.Thresholds.AerobicBPM = &a
+		}
+		if a, ok := pi.GetAnaerobicThreshold().Get(); ok {
+			out.Thresholds.AnaerobicBPM = &a
+		}
+		if hrmax, ok := pi.GetMaximumHeartRate().Get(); ok && hrmax > 0 {
+			if out.Thresholds.AerobicBPM == nil {
+				a := int(math.Round(0.75 * float64(hrmax)))
+				out.Thresholds.AerobicBPM = &a
+			}
+			if out.Thresholds.AnaerobicBPM == nil {
+				a := int(math.Round(0.90 * float64(hrmax)))
+				out.Thresholds.AnaerobicBPM = &a
+			}
 		}
 		return out, nil
 	case *gen.Unauthorized:
@@ -329,7 +363,7 @@ func (c *Client) DeleteTrainingTarget(ctx context.Context, id int64) error {
 type CalendarTarget struct {
 	ID    int64  `json:"id"`
 	Title string `json:"title"`
-	Start string `json:"start"`        // ISO 8601 UTC
+	Start string `json:"start"` // ISO 8601 UTC
 	URL   string `json:"url,omitempty"`
 }
 

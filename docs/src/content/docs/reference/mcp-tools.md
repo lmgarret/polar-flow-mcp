@@ -52,12 +52,27 @@ protecting anything.
 
 ## `get_user_info`
 
-Returns the identity of the linked Polar Flow account.
+Returns the identity of the linked Polar Flow account, plus its physical
+heart-rate thresholds. Read-only — there is no endpoint here to set them.
 
 **Arguments:** none.
 
-**Response:** JSON object with `id`, `email`, `first_name`, `last_name`,
-`country`.
+**Response:** a `user_info` payload with `id`, `email`, `first_name`,
+`last_name`, `country`, and a `thresholds` object. `thresholds.aerobic_bpm` and
+`thresholds.anaerobic_bpm` are bpm integers read from Polar Flow physical
+settings. Stored values win; if a stored threshold is `null` and
+`maximumHeartRate` is set (positive), it is estimated as rounded 75% of HRmax
+(aerobic) or rounded 90% of HRmax (anaerobic). When HRmax is also `null` or
+non-positive, the threshold stays a real JSON `null` (the keys are always
+present).
+
+```json
+{"type": "user_info", "data": {
+  "id": 11111111, "email": "user@example.com", "first_name": "Test",
+  "last_name": "User", "country": "FR",
+  "thresholds": {"aerobic_bpm": null, "anaerobic_bpm": null}
+}}
+```
 
 ## `list_sports`
 

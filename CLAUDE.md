@@ -88,7 +88,7 @@ and silent refresh.
 
 | Tool | Description |
 |------|-------------|
-| `get_user_info` | Identity + country + profile basics |
+| `get_user_info` | Identity + country + profile basics + physical HR thresholds (aerobic/anaerobic bpm; null stored thresholds fall back to rounded 75%/90% of HRmax, null if HRmax unset/non-positive) |
 | `list_sports` | Full Polar sport-id → name catalogue (the `sport_id` values for targets/sessions) |
 | `get_training_zones` | HR / speed / power zones of a sport (bpm, km/h + pace, W): the stored sport profile, else Polar's defaults computed via the non-persisting `recalculate` endpoint |
 | `create_sport_profile` | Create a sport's profile with default zones (`POST /api/sports/profiles/create/{sportId}`; idempotent — 200 + stored profile when it exists) |

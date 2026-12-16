@@ -170,7 +170,7 @@ The server reads `/.env` on startup via `godotenv` — credentials are in memory
 
 | Tool | Description |
 |------|-------------|
-| `get_user_info` | Linked Polar account identity + profile basics |
+| `get_user_info` | Linked Polar account identity + profile basics, plus physical HR thresholds (aerobic/anaerobic bpm; when unset in Flow, estimated as rounded 75%/90% of HRmax, null if HRmax is unset or non-positive) — read-only |
 | `list_sports` | Full Polar sport-id → name catalogue (the `sport_id` values for targets/sessions) |
 | `get_training_zones` | Heart-rate / speed (pace) / power zones 1–5 of a sport in bpm, km/h (min/km) and W — what the zone numbers on targets mean |
 | `create_sport_profile` | Create a sport's profile with Polar's default zones (idempotent) |
