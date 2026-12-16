@@ -16,7 +16,8 @@ import (
 )
 
 // Ranges the read tools accept. Activity is fetched four days per request, so
-// its cap keeps a call to 8 requests; sleep is one request of ≤ 365 days.
+// its cap keeps a call to 8 requests; sleep is one or two requests of ≤ 365
+// days (27 extra days of history for the 28-day score baseline).
 const (
 	maxActivityDays = 31
 	// Intraday samples per series: Flow downsamples to this many points —
@@ -162,17 +163,10 @@ func GetSleepHandler(fc *flow.Client) toolHandler {
 		if err != nil {
 			return mcpgo.NewToolResultError(err.Error()), nil
 		}
-		wire, err := fc.SleepNights(ctx, from, to)
+		nights, err := fetchSleepNightsWithStatus(ctx, fc, from, to)
 		if err != nil {
 			return mcpgo.NewToolResultError(err.Error()), nil
 		}
-		nights := make([]convert.SleepNight, 0, len(wire))
-		for _, n := range wire {
-			if night, ok := convert.FromWireSleepNight(n); ok {
-				nights = append(nights, night)
-			}
-		}
-		sort.Slice(nights, func(i, j int) bool { return nights[i].Date < nights[j].Date })
 		avg := convert.AverageSleep(nights)
 		payload := map[string]any{
 			"type":      "sleep_report",
@@ -201,6 +195,12 @@ func sleepText(from, to time.Time, nights []convert.SleepNight, avg convert.Slee
 		fmt.Fprintf(&b, "%s: %s → %s, %s asleep", n.Date, n.FellAsleep[11:16], n.WokeUp[11:16], convert.HumanDuration(n.SleepS))
 		if n.Score != nil {
 			fmt.Fprintf(&b, ", score %.0f", *n.Score)
+		}
+		if n.SleepStatus != nil {
+			fmt.Fprintf(&b, ", sleep status %s", statusLabel(*n.SleepStatus))
+			if n.Score28dAvg != nil && n.Score28dDiff != nil {
+				fmt.Fprintf(&b, " (28d avg %d, %+.1f)", *n.Score28dAvg, *n.Score28dDiff)
+			}
 		}
 		if st := n.Stages; st != nil {
 			fmt.Fprintf(&b, " (light %s, deep %s, REM %s)", convert.HumanDuration(st.LightS),

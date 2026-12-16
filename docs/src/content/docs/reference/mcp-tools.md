@@ -636,6 +636,25 @@ only tells asleep from awake. The first segment can start a little after 0
 (an awake stretch before falling asleep is cut off). `averages` summarizes the
 range.
 
+Three Sleep charge verdicts come with each night. Flow's API returns no status
+fields — the Flow web UI computes them client-side, and so does this tool:
+
+- `score_28d_avg` — the rolling 28-day average of the raw Sleep Scores of the
+  scored nights (score > 0) in `[night − 27 days, night]`, rounded to an
+  integer; `null` when the window holds no scored night.
+- `score_28d_diff` — the night's raw score minus that baseline, rounded to
+  2 decimals; `null` on nights without a score.
+- `sleep_status` — the diff classified `<= -10` `much_below_usual`,
+  `< -3.33` `below_usual`, `< 3.33` `usual`, `<= 10` `above_usual`, otherwise
+  `much_above_usual`; `null` on nights without a score.
+
+The classification uses the raw score, never the display-rounded `score`. A
+night without a score gets no diff/status, but keeps `score_28d_avg` when
+other scored nights sit in its window. To compute the baseline the tool reads
+27 days of history before `from_date` (one extra read; ranges near the
+365-day cap fetch history and requested range as two reads) — `averages`
+still covers only the requested range.
+
 Flow's sleep report only answers windows of 30–365 days, so shorter requests
 are widened and filtered. Its field meanings are taken from the Flow web UI's
 own code — the test account has no sleep-tracking device, so they are not yet

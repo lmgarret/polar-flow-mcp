@@ -111,8 +111,23 @@ func registerProfileAndActivityTools(s *server.MCPServer, fc *flow.Client) {
 				"Stages), and a hypnogram (segments in seconds after falling asleep; stage is wake, light, "+
 				"deep, rem or unknown — or sleep on nights without stages). Also returns averages over "+
 				"the range. Empty when no sleep-tracking device is synced.\n\n"+
-				"Range ≤ 365 days; default: the last 14 nights. Example: {\"from_date\": \"2026-09-01\", "+
-				"\"to_date\": \"2026-09-30\"}.",
+				"Three Sleep charge verdicts, computed like the Flow web UI (the API returns none): "+
+				"score_28d_avg — the rolling 28-day average of the RAW Sleep Scores of the scored nights "+
+				"(score > 0) in [night − 27 days, night], rounded to an integer; score_28d_diff — the "+
+				"night's raw score minus that baseline, rounded to 2 decimals; sleep_status — the diff "+
+				"classified <= -10 much_below_usual, < -3.33 below_usual, < 3.33 usual, <= 10 "+
+				"above_usual, otherwise much_above_usual. The classification uses the raw score, never "+
+				"the display-rounded score. Null rules: a night without a score gets no diff/status "+
+				"(score_28d_avg can still be set from other scored nights in its window), and all three "+
+				"stay null when the window holds no scored night.\n\n"+
+				"To compute the baseline the tool automatically reads 27 days of history before "+
+				"from_date (one extra read; ranges near the 365-day cap fetch history and requested "+
+				"range as two reads); averages cover only the requested range.\n\n"+
+				"Range ≤ 365 days; default: the last 14 nights. Example: {\"from_date\": \"2026-12-16\", "+
+				"\"to_date\": \"2026-12-16\"} returns the captured night as {\"date\":\"2026-12-16\","+
+				"\"fell_asleep\":\"2026-12-15T23:10:00\",\"woke_up\":\"2026-12-16T06:55:00\","+
+				"\"sleep_s\":27900,\"score\":78.5,\"score_28d_avg\":71,\"score_28d_diff\":7.46,"+
+				"\"sleep_status\":\"above_usual\", ...} (other fields elided).",
 		),
 		mcpgo.WithString("from_date",
 			mcpgo.Description("First wake-up date, ISO 8601 YYYY-MM-DD (default: today - 13 days).")),
