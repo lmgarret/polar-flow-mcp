@@ -10,7 +10,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/joho/godotenv v1.5.1
-	github.com/mark3labs/mcp-go v1.7.0
+	github.com/mark3labs/mcp-go v1.8.0
 	github.com/ogen-go/ogen v1.26.0
 	github.com/refraction-networking/utls v1.8.2
 	go.opentelemetry.io/otel v1.47.0
