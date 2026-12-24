@@ -312,6 +312,29 @@ func FeelingFromWire(v float64) *int {
 	return &rating
 }
 
+// RPE is stored on the wire as an enum key (rpevalue), not the 1-10 number the
+// user rates. Only the calibrated keys below are valid — the names are NOT the
+// label index (RPE_MODERATE = 6, not 3).
+var rpeKeyToNumber = map[string]int{
+	"RPE_NONE":         1,
+	"RPE_EASY":         2,
+	"RPE_LIGHT":        3,
+	"RPE_FAIRLY_BRISK": 4,
+	"RPE_BRISK":        5,
+	"RPE_MODERATE":     6,
+	"RPE_FAIRLY_HARD":  7,
+	"RPE_HARD":         8,
+	"RPE_EXHAUSTING":   9,
+	"RPE_EXTREME":      10,
+}
+
+// RPEKeyToNumber maps Flow's stored RPE enum key to the canonical 1-10 rating.
+// ok=false for an unknown or empty key.
+func RPEKeyToNumber(key string) (int, bool) {
+	v, ok := rpeKeyToNumber[key]
+	return v, ok
+}
+
 // KmhToPaceSeconds converts a speed in km/h to a pace in whole seconds per
 // kilometre (12 km/h → 300). ok=false for a non-positive speed, which has no
 // finite pace.

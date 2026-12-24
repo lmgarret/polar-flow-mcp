@@ -167,8 +167,13 @@ func RegisterTools(s *server.MCPServer, fc *flow.Client) {
 		mcpgo.WithDescription(
 			"Return identity, country, and basic profile info for the linked Polar Flow "+
 				"account. Returns the account's numeric user id (used internally to scope "+
-				"session queries), email, first/last name, and country. Takes no arguments. "+
-				"Good first call to confirm which account the server is driving.",
+				"session queries), email, first/last name, and country, plus the physical "+
+				"heart-rate thresholds under \"thresholds\": \"aerobic_bpm\" and "+
+				"\"anaerobic_bpm\" (bpm). Stored Polar Flow physical settings win; a null "+
+				"stored threshold is estimated as 75% (aerobic) / 90% (anaerobic) of "+
+				"maximum heart rate, rounded to whole bpm, and stays null when HRmax is "+
+				"unset or non-positive. Read-only; takes no arguments. Good first call to "+
+				"confirm which account the server is driving.",
 		),
 	)
 	bindUI(&t, "ui://polar-flow/user.html")
@@ -439,7 +444,8 @@ func RegisterTools(s *server.MCPServer, fc *flow.Client) {
 	gss := mcpgo.NewTool("get_training_session_summary",
 		mcpgo.WithDescription(
 			"Return the summary view of one completed training session by id: totals such as "+
-				"duration, distance, average/max HR, calories, and sport. Use "+
+				"duration, distance, average/max HR, calories, and sport, plus rpe — the user's "+
+				"Rate of Perceived Exertion (1-10, null when never rated). Use "+
 				"get_training_session_details for zones, interval reps and laps, and "+
 				"get_training_session_samples for the HR / pace / power curves.",
 		),

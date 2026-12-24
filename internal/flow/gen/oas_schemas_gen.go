@@ -3538,6 +3538,20 @@ func (s *GetFeaturesAvailableOKItem) SetAvailable(val bool) {
 	s.Available = val
 }
 
+// GetNightlyRecoveryBadRequest is response for GetNightlyRecovery operation.
+type GetNightlyRecoveryBadRequest struct{}
+
+func (*GetNightlyRecoveryBadRequest) getNightlyRecoveryRes() {}
+
+type GetNightlyRecoveryOKApplicationJSON []NightlyRecoveryDay
+
+func (*GetNightlyRecoveryOKApplicationJSON) getNightlyRecoveryRes() {}
+
+// GetNightlyRecoveryUnauthorized is response for GetNightlyRecovery operation.
+type GetNightlyRecoveryUnauthorized struct{}
+
+func (*GetNightlyRecoveryUnauthorized) getNightlyRecoveryRes() {}
+
 // GetProgressViewSummaryNotFound is response for GetProgressViewSummary operation.
 type GetProgressViewSummaryNotFound struct{}
 
@@ -4579,6 +4593,132 @@ func (s *LocalizationInfoTimeFormatSeparator) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
+}
+
+// One night of Polar Nightly Recharge data. Numeric fields are nullable when the device did not record
+// them.
+// Ref: #/components/schemas/NightlyRecoveryDay
+type NightlyRecoveryDay struct {
+	// Calendar date (`YYYY-MM-DD`).
+	Date time.Time `json:"date"`
+	// Mean R-R interval in milliseconds.
+	Rri OptNilFloat64 `json:"rri"`
+	// 28-day average R-R interval in milliseconds.
+	Rri28dayAverage OptNilFloat64 `json:"rri28dayAverage"`
+	// RMSSD heart-rate variability in milliseconds.
+	Rmssd OptNilFloat64 `json:"rmssd"`
+	// 28-day average RMSSD in milliseconds.
+	Rmssd28dayAverage OptNilFloat64 `json:"rmssd28dayAverage"`
+	// Mean respiration interval in milliseconds.
+	RespirationInterval OptNilFloat64 `json:"respirationInterval"`
+	// 28-day average respiration interval in milliseconds.
+	RespirationInterval28dayAverage OptNilFloat64 `json:"respirationInterval28dayAverage"`
+	// Nightly Recovery Indicator score.
+	RecoveryIndicator OptNilInt `json:"recoveryIndicator"`
+	// Autonomic nervous system status value.
+	AnsStatus OptNilFloat64 `json:"ansStatus"`
+	// Autonomic nervous system rate.
+	AnsRate OptNilInt `json:"ansRate"`
+}
+
+// GetDate returns the value of Date.
+func (s *NightlyRecoveryDay) GetDate() time.Time {
+	return s.Date
+}
+
+// GetRri returns the value of Rri.
+func (s *NightlyRecoveryDay) GetRri() OptNilFloat64 {
+	return s.Rri
+}
+
+// GetRri28dayAverage returns the value of Rri28dayAverage.
+func (s *NightlyRecoveryDay) GetRri28dayAverage() OptNilFloat64 {
+	return s.Rri28dayAverage
+}
+
+// GetRmssd returns the value of Rmssd.
+func (s *NightlyRecoveryDay) GetRmssd() OptNilFloat64 {
+	return s.Rmssd
+}
+
+// GetRmssd28dayAverage returns the value of Rmssd28dayAverage.
+func (s *NightlyRecoveryDay) GetRmssd28dayAverage() OptNilFloat64 {
+	return s.Rmssd28dayAverage
+}
+
+// GetRespirationInterval returns the value of RespirationInterval.
+func (s *NightlyRecoveryDay) GetRespirationInterval() OptNilFloat64 {
+	return s.RespirationInterval
+}
+
+// GetRespirationInterval28dayAverage returns the value of RespirationInterval28dayAverage.
+func (s *NightlyRecoveryDay) GetRespirationInterval28dayAverage() OptNilFloat64 {
+	return s.RespirationInterval28dayAverage
+}
+
+// GetRecoveryIndicator returns the value of RecoveryIndicator.
+func (s *NightlyRecoveryDay) GetRecoveryIndicator() OptNilInt {
+	return s.RecoveryIndicator
+}
+
+// GetAnsStatus returns the value of AnsStatus.
+func (s *NightlyRecoveryDay) GetAnsStatus() OptNilFloat64 {
+	return s.AnsStatus
+}
+
+// GetAnsRate returns the value of AnsRate.
+func (s *NightlyRecoveryDay) GetAnsRate() OptNilInt {
+	return s.AnsRate
+}
+
+// SetDate sets the value of Date.
+func (s *NightlyRecoveryDay) SetDate(val time.Time) {
+	s.Date = val
+}
+
+// SetRri sets the value of Rri.
+func (s *NightlyRecoveryDay) SetRri(val OptNilFloat64) {
+	s.Rri = val
+}
+
+// SetRri28dayAverage sets the value of Rri28dayAverage.
+func (s *NightlyRecoveryDay) SetRri28dayAverage(val OptNilFloat64) {
+	s.Rri28dayAverage = val
+}
+
+// SetRmssd sets the value of Rmssd.
+func (s *NightlyRecoveryDay) SetRmssd(val OptNilFloat64) {
+	s.Rmssd = val
+}
+
+// SetRmssd28dayAverage sets the value of Rmssd28dayAverage.
+func (s *NightlyRecoveryDay) SetRmssd28dayAverage(val OptNilFloat64) {
+	s.Rmssd28dayAverage = val
+}
+
+// SetRespirationInterval sets the value of RespirationInterval.
+func (s *NightlyRecoveryDay) SetRespirationInterval(val OptNilFloat64) {
+	s.RespirationInterval = val
+}
+
+// SetRespirationInterval28dayAverage sets the value of RespirationInterval28dayAverage.
+func (s *NightlyRecoveryDay) SetRespirationInterval28dayAverage(val OptNilFloat64) {
+	s.RespirationInterval28dayAverage = val
+}
+
+// SetRecoveryIndicator sets the value of RecoveryIndicator.
+func (s *NightlyRecoveryDay) SetRecoveryIndicator(val OptNilInt) {
+	s.RecoveryIndicator = val
+}
+
+// SetAnsStatus sets the value of AnsStatus.
+func (s *NightlyRecoveryDay) SetAnsStatus(val OptNilFloat64) {
+	s.AnsStatus = val
+}
+
+// SetAnsRate sets the value of AnsRate.
+func (s *NightlyRecoveryDay) SetAnsRate(val OptNilInt) {
+	s.AnsRate = val
 }
 
 // NewNilFloat64 returns new NilFloat64 with value set to v.
@@ -13942,8 +14082,8 @@ func (s *TrainingSessionCreate) SetSaveHeartRateSamples(val bool) {
 }
 
 // Request body for `PUT /api/training/analysis/updateTrainingData/{id}` — the session page's inline
-// note/feeling box. A true partial update: only `note` and `feeling` are read, every other key is
-// silently ignored. Captured 2026-09-28.
+// note/feeling box. A true partial update: `note`, `feeling` and `rpe` are read, every other key is
+// silently ignored. Captured 2026-09-28; `rpe` probed live 2026-12-14.
 // Ref: #/components/schemas/TrainingSessionDataUpdate
 type TrainingSessionDataUpdate struct {
 	// New note, ≤ 10 000 chars (longer → 400). `""` clears it. Missing/null → unchanged.
@@ -13952,6 +14092,10 @@ type TrainingSessionDataUpdate struct {
 	// outside `[0,1]` → 400. ⚠ Unlike editTraining, null here is stored as `0.0` ("no feeling") —
 	// omit the key to leave the feeling unchanged.
 	Feeling OptNilString `json:"feeling"`
+	// User RPE (Rate of Perceived Exertion) as an integer 1–10. Omitted/null → unchanged. `null`
+	// answered 200 probed live 2026-12-14 but its stored effect was not verified — do not rely on
+	// clearing RPE via null.
+	Rpe OptNilInt `json:"rpe"`
 }
 
 // GetNote returns the value of Note.
@@ -13964,6 +14108,11 @@ func (s *TrainingSessionDataUpdate) GetFeeling() OptNilString {
 	return s.Feeling
 }
 
+// GetRpe returns the value of Rpe.
+func (s *TrainingSessionDataUpdate) GetRpe() OptNilInt {
+	return s.Rpe
+}
+
 // SetNote sets the value of Note.
 func (s *TrainingSessionDataUpdate) SetNote(val OptNilString) {
 	s.Note = val
@@ -13972,6 +14121,11 @@ func (s *TrainingSessionDataUpdate) SetNote(val OptNilString) {
 // SetFeeling sets the value of Feeling.
 func (s *TrainingSessionDataUpdate) SetFeeling(val OptNilString) {
 	s.Feeling = val
+}
+
+// SetRpe sets the value of Rpe.
+func (s *TrainingSessionDataUpdate) SetRpe(val OptNilInt) {
+	s.Rpe = val
 }
 
 // Request body for `PUT /api/training/editTraining/{id}` — the "Modifier la séance" form

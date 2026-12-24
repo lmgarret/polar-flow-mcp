@@ -89,6 +89,37 @@ func TestFromWireSessionSummary(t *testing.T) {
 	}
 }
 
+func TestFromWireSessionSummary_RPE(t *testing.T) {
+	cases := []struct {
+		name string
+		json string
+		want *int
+	}{
+		{"known key", `{"trainingLoadPro":{"rpevalue":"RPE_MODERATE","perceivedLoadValue":180}}`, ptr(6)},
+		{"null trainingLoadPro", `{"trainingLoadPro":null}`, nil},
+		{"absent trainingLoadPro", `{}`, nil},
+		{"unknown rpevalue", `{"trainingLoadPro":{"rpevalue":"RPE_FUTURE"}}`, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var s gen.SessionSummary
+			if err := json.Unmarshal([]byte(tc.json), &s); err != nil {
+				t.Fatal(err)
+			}
+			got := FromWireSessionSummary(&s).RPE
+			if got == nil {
+				if tc.want != nil {
+					t.Errorf("RPE = nil, want %d", *tc.want)
+				}
+				return
+			}
+			if tc.want == nil || *got != *tc.want {
+				t.Errorf("RPE = %d, want %v", *got, tc.want)
+			}
+		})
+	}
+}
+
 func TestFromWireSessionSummary_Nil(t *testing.T) {
 	got := FromWireSessionSummary(nil)
 	if got.ID != nil || got.SessionDurationS != nil {

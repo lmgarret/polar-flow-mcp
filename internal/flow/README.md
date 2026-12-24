@@ -17,9 +17,9 @@ from the OpenAPI spec in [`../../../polar-openapi-maker/`](https://github.com/lm
 | `gen/` | Generated ogen code (committed; regenerate via the `Regeneration` flow below) |
 | `client.go`, `login.go`, `cookies.go`, `jwt.go`, `errors.go`, `ops.go`, `transport_tls.go` | Hand-written wrapper around `gen.Client` |
 | `ops_favorites.go` | Favorites, routes and scheduling (`/api/favoritetarget`, `/api/favorites/*`, `/training/target/createTargetFromFavourite`) |
-| `ops_sessions.go` | Session existence check, delete, full edit (`editTraining`) and partial note/feeling update |
+| `ops_sessions.go` | Session existence check, delete, full edit (`editTraining`) and partial note/feeling/RPE update |
 | `ops_zones.go` | Sport profiles and training zones: list / read / create / delete a profile, save zones (`update-zones`), and `DefaultSportZones` via the non-persisting `POST /api/sports/profiles/{uuid}/recalculate` |
-| `ops_activity.go` | 24/7 activity (`/api/activity-timeline/loadFour`) and sleep (`sleep-api.flow.polar.com/api/sleep/report`, reached through `gen.WithServerURL`) |
+| `ops_activity.go` | 24/7 activity (`/api/activity-timeline/loadFour`), sleep (`sleep-api.flow.polar.com/api/sleep/report`, reached through `gen.WithServerURL`) and nightly recovery (`/api/nightly-recovery/{from}/{to}`) |
 | `sports.go` | Cached sport catalogue behind `SportName` (sport-id validation for write tools) |
 | `testing.go` | `NewForTesting(baseURL)` — a Client against an `httptest` server, no login (tests only) |
 | `testdata/` | Anonymized wire captures for tests — `session-details-intervals.json` is a device-recorded interval run: ids, names and time of day replaced, GPS and altitude synthetic, HR remapped with slow noise, speed/power/cadence/kcal rescaled, every statistic recomputed from the masked series, series thinned to 5 s |
@@ -94,6 +94,14 @@ other semantic changes.
 - **Activity units.** `activity-timeline` durations are minutes and
   `distanceFromSteps` metres (read from the web UI's bundle); future days null
   `dataPanelData`, `activityScoreData` and `activityBenefitFeedbackData`.
+- **Nightly recovery.** `GET /api/nightly-recovery/{from}/{to}` needs
+  `X-Requested-With: XMLHttpRequest`, and Flow treats `from` as exclusive for
+  recent dates — `from=to` returns `[]` and `[from, to]` omits `from`, while
+  older dates include it (probed live 2026-12-16). `NightlyRecovery` therefore
+  requests `from-1` and filters records back to `[from, to]`, and guards
+  against reversed ranges and ranges over 365 days inclusive before sending.
+  `rri`, `rmssd`, `respirationInterval` and their `28dayAverage` companions are
+  milliseconds and nullable.
 
 ## Architecture
 

@@ -85,7 +85,59 @@ func TestEditTrainingSession_Validation(t *testing.T) {
 		{"speed 400", with("speed_kmh", 400.0), "speed_kmh must be between 0 and 399"},
 		{"speed negative", with("speed_kmh", -1.0), "speed_kmh must be between 0 and 399"},
 		{"sport 0", with("sport_id", 0.0), "sport_id must be between 1"},
+		{"rpe 0", with("rpe", 0.0), "rpe must be between 1 and 10"},
+		{"rpe 11", with("rpe", 11.0), "rpe must be between 1 and 10"},
+		{"rpe fractional", with("rpe", 6.5), "whole number"},
+		{"rpe label", with("rpe", "hard"), "rpe must be a number"},
+		{"rpe with full-form name", map[string]any{"session_id": id, "rpe": 7.0, "name": "x"},
+			"rpe can only be set alone or with note or feeling"},
+		{"rpe with full-form duration", map[string]any{"session_id": id, "rpe": 7.0, "duration_s": 1800.0},
+			"rpe can only be set alone or with note or feeling"},
 	})
+}
+
+func TestEditTrainingSession_RpeUsesPartialEndpoint(t *testing.T) {
+	tests := []struct {
+		name string
+		args map[string]any
+		want string
+	}{
+		{
+			name: "rpe alone",
+			args: map[string]any{"rpe": 7.0},
+			want: `{"rpe":7}`,
+		},
+		{
+			name: "rpe with feeling and note",
+			args: map[string]any{"rpe": 7.0, "feeling": 5.0, "note": "inline note edit"},
+			want: `{"note":"inline note edit","feeling":"0.19","rpe":7}`,
+		},
+		{
+			name: "rpe with feeling",
+			args: map[string]any{"rpe": 2.0, "feeling": 1.0},
+			want: `{"feeling":"0.99","rpe":2}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ff := newFakeFlow(t)
+			ff.on("GET", sessionPath, 200, "application/json", manualSummary)
+			ff.on("PUT", "/api/training/analysis/updateTrainingData/8429796771", 200, "", "")
+			args := map[string]any{"session_id": 8429796771.0}
+			for k, v := range tt.args {
+				args[k] = v
+			}
+			res := callTool(t, EditTrainingSessionHandler(ff.client()), args)
+			if res.IsError {
+				t.Fatalf("error: %s", resultText(res))
+			}
+			w := ff.onlyWrite()
+			if w.Method != "PUT" || w.XRequestedWith != "XMLHttpRequest" {
+				t.Fatalf("write = %+v", w)
+			}
+			assertJSONEqual(t, w.Body, tt.want)
+		})
+	}
 }
 
 func TestEditTrainingSession_UnknownSport(t *testing.T) {

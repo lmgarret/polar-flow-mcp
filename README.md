@@ -170,7 +170,7 @@ The server reads `/.env` on startup via `godotenv` — credentials are in memory
 
 | Tool | Description |
 |------|-------------|
-| `get_user_info` | Linked Polar account identity + profile basics |
+| `get_user_info` | Linked Polar account identity + profile basics, plus physical HR thresholds (aerobic/anaerobic bpm; when unset in Flow, estimated as rounded 75%/90% of HRmax, null if HRmax is unset or non-positive) — read-only |
 | `list_sports` | Full Polar sport-id → name catalogue (the `sport_id` values for targets/sessions) |
 | `get_training_zones` | Heart-rate / speed (pace) / power zones 1–5 of a sport in bpm, km/h (min/km) and W — what the zone numbers on targets mean |
 | `create_sport_profile` | Create a sport's profile with Polar's default zones (idempotent) |
@@ -190,9 +190,10 @@ The server reads `/.env` on startup via `godotenv` — credentials are in memory
 | `get_training_session_track` | A session's GPS track (fixes with their offset from the start), evenly down-sampled |
 | `get_progress_summary` | Aggregated training totals over a range |
 | `get_daily_activity` | 24/7 activity per day: steps, active time, calories, intensity bands, day/night HR; intraday curves for one day |
-| `get_sleep` | Recorded nights: sleep times, duration, Sleep Score, continuity, stages and hypnogram |
+| `get_sleep` | Recorded nights: sleep times, duration, Sleep Score with its 28-day baseline, difference and status, continuity, stages and hypnogram |
+| `get_nightly_recharge` | Nightly Recharge per night from `/api/nightly-recovery/{from}/{to}`: R-R interval, RMSSD and respiration interval with 28-day averages (ms), recovery indicator, ANS status/rate, plus the Flow-UI status verdicts `recovery_status`, `ans_charge_status` and `sleep_status` (from an extra sleep-report read); default last 14 days, ≤ 365 days; no MCP-app UI |
 | `create_training_session` | Log a manually-entered completed session (writes real data — coach must only call on explicit user request) |
-| `edit_training_session` | Edit a completed session: note, feeling (1–5), and — on manual sessions — name, sport, duration, distance, HR, kcal, speed |
+| `edit_training_session` | Edit a completed session: note, feeling (1–5), rpe (1–10), and — on manual sessions — name, sport, duration, distance, HR, kcal, speed |
 | `delete_training_session` | Delete a completed session by ID |
 | `list_favorites` | Favorites (workout templates) and imported routes |
 | `get_favorite` | Read one favorite by ID |

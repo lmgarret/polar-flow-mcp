@@ -256,7 +256,8 @@ func registerFavoriteAndSessionEditTools(s *server.MCPServer, fc *flow.Client) {
 				"single-exercise sessions entered manually; recorded (device) sessions are refused.\n\n"+
 				"Units and limits (checked here, because Polar answers any violation with an "+
 				"unexplained server error): name 1–100 characters; note ≤ 10 000 characters (\"\" clears "+
-				"it); feeling 1 (worst) – 5 (best); duration_s 1–359999 SECONDS; distance_m 0–9 999 000 "+
+				"it); feeling 1 (worst) – 5 (best); rpe 1 (very, very easy) – 10 (maximal), only set if "+
+				"the training load was moderate or harder; duration_s 1–359999 SECONDS; distance_m 0–9 999 000 "+
 				"METRES; hr_avg / hr_max 0–240 bpm (0 clears) and hr_max ≥ hr_avg; kcal 0–65535; "+
 				"speed_kmh 0–399 km/h; sport_id must exist in list_sports. A feeling cannot be removed "+
 				"once set.\n\n"+
@@ -271,6 +272,10 @@ func registerFavoriteAndSessionEditTools(s *server.MCPServer, fc *flow.Client) {
 			mcpgo.Description("New note, up to 10 000 characters; \"\" clears it.")),
 		mcpgo.WithInteger("feeling", mcpgo.Min(1), mcpgo.Max(5),
 			mcpgo.Description("How the session felt: 1 = bad, 2 = not so good, 3 = average, 4 = good, 5 = great.")),
+		mcpgo.WithInteger("rpe", mcpgo.Min(1), mcpgo.Max(10),
+			mcpgo.Description("Rate of perceived exertion, 1 (very, very easy) – 10 (maximal); only set if the training "+
+				"load was moderate or harder. Can be set on any session, like note and feeling — alone or together "+
+				"with note/feeling, not with name/sport_id/duration_s/distance_m/hr_avg/hr_max/kcal/speed_kmh.")),
 		mcpgo.WithInteger("sport_id", mcpgo.Min(1), mcpgo.Description(sportIDDesc)),
 		mcpgo.WithInteger("duration_s", mcpgo.Min(1), mcpgo.Max(359999),
 			mcpgo.Description("Duration in SECONDS, 1–359999 (e.g. 3600 = 1 h).")),
